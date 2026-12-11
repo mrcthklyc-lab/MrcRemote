@@ -20,7 +20,7 @@ def replace_in_file(path: Path, patterns: list[tuple[str, str]]) -> bool:
     original = path.read_text(encoding="utf-8", errors="ignore")
     updated = original
     for pattern, repl in patterns:
-        updated = re.sub(pattern, repl, updated)
+        updated = re.sub(pattern, lambda _m, r=repl: r, updated)
     if updated != original:
         path.write_text(updated, encoding="utf-8")
         print(f"[UPDATED] {path}")
@@ -117,16 +117,17 @@ def rebrand(
     rebrand_lang_files(rustdesk_dir, app_name)
 
     # 4. Windows Runner.rc metadata (File Properties -> Details)
+    # Note: upstream Runner.rc already appends `"\0"` after each quoted value.
     runner_rc = rustdesk_dir / "flutter" / "windows" / "runner" / "Runner.rc"
     replace_in_file(
         runner_rc,
         [
-            (r'VALUE "CompanyName",\s*"[^"]*"', f'VALUE "CompanyName", "{company}\\0"'),
-            (r'VALUE "FileDescription",\s*"[^"]*"', f'VALUE "FileDescription", "{app_name} Remote Desktop\\0"'),
-            (r'VALUE "InternalName",\s*"[^"]*"', f'VALUE "InternalName", "{app_slug}\\0"'),
-            (r'VALUE "LegalCopyright",\s*"[^"]*"', f'VALUE "LegalCopyright", "Copyright (C) {company}\\0"'),
-            (r'VALUE "OriginalFilename",\s*"[^"]*"', f'VALUE "OriginalFilename", "{app_name}.exe\\0"'),
-            (r'VALUE "ProductName",\s*"[^"]*"', f'VALUE "ProductName", "{app_name}\\0"'),
+            (r'VALUE "CompanyName",\s*"[^"]*"', f'VALUE "CompanyName", "{company}"'),
+            (r'VALUE "FileDescription",\s*"[^"]*"', f'VALUE "FileDescription", "{app_name} Remote Desktop"'),
+            (r'VALUE "InternalName",\s*"[^"]*"', f'VALUE "InternalName", "{app_slug}"'),
+            (r'VALUE "LegalCopyright",\s*"[^"]*"', f'VALUE "LegalCopyright", "Copyright (C) {company}"'),
+            (r'VALUE "OriginalFilename",\s*"[^"]*"', f'VALUE "OriginalFilename", "{app_name}.exe"'),
+            (r'VALUE "ProductName",\s*"[^"]*"', f'VALUE "ProductName", "{app_name}"'),
         ],
     )
 
