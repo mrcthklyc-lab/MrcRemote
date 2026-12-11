@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       rustdesk_ref:
-        description: "RustDesk git branch or release tag (e.g. master or 1.3.9)"
+        description: "RustDesk git branch or release tag (default: master)"
         required: false
         default: "master"
       app_name:
@@ -16,9 +16,71 @@ on:
         required: false
         default: "MrcRemote"
 
+env:
+  RUST_VERSION: "1.75"
+  LLVM_VERSION: "15.0.6"
+  FLUTTER_VERSION: "3.24.5"
+  BRIDGE_FLUTTER_VERSION: "3.22.3"
+  CARGO_EXPAND_VERSION: "1.0.95"
+  FLUTTER_RUST_BRIDGE_VERSION: "1.80.1"
+  VCPKG_COMMIT_ID: "9e593bb18ea69cc5095e012465dcd675a822ed0d"
+
 jobs:
+  generate-bridge:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Clone official RustDesk source
+        run: |
+          git clone --depth 1 --branch "${{ github.event.inputs.rustdesk_ref || 'master' }}" --recurse-submodules https://github.com/rustdesk/rustdesk.git rustdesk_src
+
+      - name: Install Linux prerequisites
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y \
+            clang cmake curl gcc git g++ libclang-dev \
+            libgtk-3-dev llvm-dev nasm ninja-build pkg-config wget
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          targets: x86_64-unknown-linux-gnu
+          components: "rustfmt"
+
+      - name: Install Flutter (bridge version)
+        uses: subosito/flutter-action@2783a3f08e1baf891508463f8c6653c258246225
+        with:
+          channel: "stable"
+          flutter-version: ${{ env.BRIDGE_FLUTTER_VERSION }}
+
+      - name: Generate flutter_rust_bridge files
+        working-directory: rustdesk_src
+        run: |
+          cargo install cargo-expand --version ${{ env.CARGO_EXPAND_VERSION }} --locked
+          cargo install flutter_rust_bridge_codegen --version ${{ env.FLUTTER_RUST_BRIDGE_VERSION }} --features "uuid" --locked
+          sed -i -e 's/extended_text: 14.0.0/extended_text: 13.0.0/g' flutter/pubspec.yaml
+          if [ -f ".github/patches/flutter_3.22_bridge_pubspec.lock.diff" ]; then
+            git apply .github/patches/flutter_3.22_bridge_pubspec.lock.diff || true
+          fi
+          pushd flutter && flutter pub get && popd
+          ~/.cargo/bin/flutter_rust_bridge_codegen \
+            --rust-input ./src/flutter_ffi.rs \
+            --dart-output ./flutter/lib/generated_bridge.dart \
+            --c-output ./flutter/macos/Runner/bridge_generated.h
+
+      - name: Upload bridge files
+        uses: actions/upload-artifact@v4
+        with:
+          name: bridge-artifact
+          path: |
+            rustdesk_src/src/bridge_generated.rs
+            rustdesk_src/src/bridge_generated.io.rs
+            rustdesk_src/flutter/lib/generated_bridge.dart
+            rustdesk_src/flutter/lib/generated_bridge.freezed.dart
+
   build-windows:
-    runs-on: windows-latest
+    needs: [generate-bridge]
+    runs-on: windows-2022
     defaults:
       run:
         shell: pwsh
@@ -30,6 +92,12 @@ jobs:
       - name: Clone official RustDesk source
         run: |
           git clone --depth 1 --branch "${{ github.event.inputs.rustdesk_ref || 'master' }}" --recurse-submodules https://github.com/rustdesk/rustdesk.git rustdesk_src
+
+      - name: Restore bridge files
+        uses: actions/download-artifact@v4
+        with:
+          name: bridge-artifact
+          path: rustdesk_src
 
       - name: Apply MrcRemote branding & icons
         env:
@@ -44,69 +112,74 @@ jobs:
             --app-name "$env:APP_NAME" `
             --company "$env:COMPANY_NAME"
 
-      - name: Setup Rust toolchain
+      - name: Install LLVM and Clang
+        uses: KyleMayes/install-llvm-action@v2
+        with:
+          version: ${{ env.LLVM_VERSION }}
+
+      - name: Install Flutter (pinned v2.12.0 action)
+        uses: subosito/flutter-action@2783a3f08e1baf891508463f8c6653c258246225
+        with:
+          channel: "stable"
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          architecture: x64
+
+      - name: Replace Flutter engine with RustDesk custom x64 engine
+        working-directory: rustdesk_src
+        run: |
+          flutter precache --windows
+          Invoke-WebRequest -Uri https://github.com/rustdesk/engine/releases/download/main/windows-x64-release.zip -OutFile windows-x64-release.zip
+          Expand-Archive -Path windows-x64-release.zip -DestinationPath windows-x64-release -Force
+          $flutterRoot = Split-Path (Split-Path (Get-Command flutter).Source)
+          Copy-Item -Path "windows-x64-release\*" -Destination "$flutterRoot\bin\cache\artifacts\engine\windows-x64-release\" -Force
+
+      - name: Patch Flutter dropdown filter
+        working-directory: rustdesk_src
+        shell: bash
+        run: |
+          if [ -f ".github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff" ]; then
+            FLUTTER_DIR=$(dirname $(dirname $(which flutter)))
+            cp .github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff "$FLUTTER_DIR"
+            cd "$FLUTTER_DIR"
+            git apply flutter_3.24.4_dropdown_menu_enableFilter.diff || true
+          fi
+
+      - name: Get Flutter packages
+        working-directory: rustdesk_src/flutter
+        run: flutter pub get --enforce-lockfile
+
+      - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
         with:
+          toolchain: ${{ env.RUST_VERSION }}
           targets: x86_64-pc-windows-msvc
+          components: "rustfmt"
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+      - name: Setup vcpkg
+        uses: lukka/run-vcpkg@v11
         with:
-          channel: stable
-          cache: true
+          vcpkgDirectory: C:\vcpkg
+          vcpkgGitCommitId: ${{ env.VCPKG_COMMIT_ID }}
 
-      - name: Enable Flutter Windows desktop
+      - name: Install vcpkg dependencies
+        working-directory: rustdesk_src
+        shell: bash
+        env:
+          VCPKG_DEFAULT_HOST_TRIPLET: x64-windows-static
         run: |
-          flutter config --enable-windows-desktop
-          flutter --version
-
-      - name: Setup LLVM / Clang
-        run: |
-          choco install -y llvm
-          echo "LIBCLANG_PATH=C:\Program Files\LLVM\bin" | Out-File -FilePath $env:GITHUB_ENV -Append
-
-      - name: Cache vcpkg packages
-        id: cache-vcpkg
-        uses: actions/cache@v4
-        with:
-          path: C:\vcpkg_custom
-          key: vcpkg-win-x64-static-v1
-
-      - name: Setup vcpkg dependencies
-        run: |
-          if (-not (Test-Path "C:\vcpkg_custom\vcpkg.exe")) {
-            git clone https://github.com/microsoft/vcpkg.git C:\vcpkg_custom
-            & C:\vcpkg_custom\bootstrap-vcpkg.bat
-          }
-          echo "VCPKG_ROOT=C:\vcpkg_custom" | Out-File -FilePath $env:GITHUB_ENV -Append
-          & C:\vcpkg_custom\vcpkg.exe install `
-            libvpx:x64-windows-static `
-            libyuv:x64-windows-static `
-            opus:x64-windows-static `
-            aom:x64-windows-static
-
-      - name: Cache Cargo registry & build
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cargo/bin/
-            ~/.cargo/registry/index/
-            ~/.cargo/registry/cache/
-            ~/.cargo/git/db/
-          key: cargo-win-${{ hashFiles('rustdesk_src/Cargo.lock') }}
-          restore-keys: |
-            cargo-win-
+          "$VCPKG_ROOT/vcpkg" install \
+            --triplet x64-windows-static \
+            --x-install-root="$VCPKG_ROOT/installed"
 
       - name: Build MrcRemote (Flutter Windows)
         working-directory: rustdesk_src
         env:
           RENDEZVOUS_SERVER: ${{ secrets.RENDEZVOUS_SERVER }}
           RS_PUB_KEY: ${{ secrets.RS_PUB_KEY }}
-          VCPKG_ROOT: C:\vcpkg_custom
         run: |
-          python build.py --flutter --portable
+          python build.py --portable --flutter --skip-portable-pack --hwcodec
 
-      - name: Prepare portable output & build Inno Setup installer
+      - name: Package MrcRemote portable & Inno Setup installer
         run: |
           New-Item -ItemType Directory -Force -Path dist\portable | Out-Null
 
@@ -126,10 +199,6 @@ jobs:
             Rename-Item -Path $origExe -NewName "MrcRemote.exe"
           }
 
-          Get-ChildItem -Path "rustdesk_src" -Filter "rustdesk-*.exe" -ErrorAction SilentlyContinue | ForEach-Object {
-            Copy-Item $_.FullName -Destination "dist\MrcRemote-Portable.exe" -Force
-          }
-
           $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) {
             choco install -y innosetup
@@ -142,5 +211,4 @@ jobs:
           name: MrcRemote-Windows
           path: |
             dist\MrcRemote-Setup.exe
-            dist\MrcRemote-Portable.exe
             dist\portable\
