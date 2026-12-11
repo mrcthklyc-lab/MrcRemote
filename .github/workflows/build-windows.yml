@@ -47,6 +47,12 @@ jobs:
           targets: x86_64-unknown-linux-gnu
           components: "rustfmt"
 
+      - name: Cache bridge codegen binaries
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin
+          key: bridge-bins-${{ env.CARGO_EXPAND_VERSION }}-${{ env.FLUTTER_RUST_BRIDGE_VERSION }}
+
       - name: Install Flutter (bridge version)
         uses: subosito/flutter-action@2783a3f08e1baf891508463f8c6653c258246225
         with:
@@ -56,8 +62,12 @@ jobs:
       - name: Generate flutter_rust_bridge files
         working-directory: rustdesk_src
         run: |
-          cargo install cargo-expand --version ${{ env.CARGO_EXPAND_VERSION }} --locked
-          cargo install flutter_rust_bridge_codegen --version ${{ env.FLUTTER_RUST_BRIDGE_VERSION }} --features "uuid" --locked
+          if [ ! -f ~/.cargo/bin/cargo-expand ]; then
+            cargo install cargo-expand --version ${{ env.CARGO_EXPAND_VERSION }} --locked
+          fi
+          if [ ! -f ~/.cargo/bin/flutter_rust_bridge_codegen ]; then
+            cargo install flutter_rust_bridge_codegen --version ${{ env.FLUTTER_RUST_BRIDGE_VERSION }} --features "uuid" --locked
+          fi
           sed -i -e 's/extended_text: 14.0.0/extended_text: 13.0.0/g' flutter/pubspec.yaml
           if [ -f ".github/patches/flutter_3.22_bridge_pubspec.lock.diff" ]; then
             git apply .github/patches/flutter_3.22_bridge_pubspec.lock.diff || true
@@ -118,6 +128,7 @@ jobs:
           version: ${{ env.LLVM_VERSION }}
 
       - name: Install Flutter (pinned v2.12.0 action)
+        id: flutter
         uses: subosito/flutter-action@2783a3f08e1baf891508463f8c6653c258246225
         with:
           channel: "stable"
@@ -128,10 +139,16 @@ jobs:
         working-directory: rustdesk_src
         run: |
           flutter precache --windows
+          $flutterRoot = "${{ steps.flutter.outputs['CACHE-PATH'] }}"
+          if (-not $flutterRoot) {
+            $flutterRoot = "C:\hostedtoolcache\windows\flutter\stable-${{ env.FLUTTER_VERSION }}-x64"
+          }
+          $engineDir = Join-Path $flutterRoot "bin\cache\artifacts\engine\windows-x64-release"
+          New-Item -ItemType Directory -Force -Path $engineDir | Out-Null
           Invoke-WebRequest -Uri https://github.com/rustdesk/engine/releases/download/main/windows-x64-release.zip -OutFile windows-x64-release.zip
           Expand-Archive -Path windows-x64-release.zip -DestinationPath windows-x64-release -Force
-          $flutterRoot = Split-Path (Split-Path (Get-Command flutter).Source)
-          Copy-Item -Path "windows-x64-release\*" -Destination "$flutterRoot\bin\cache\artifacts\engine\windows-x64-release\" -Force
+          Copy-Item -Path "windows-x64-release\*" -Destination $engineDir -Recurse -Force
+          Write-Host "Replaced Flutter engine at: $engineDir"
 
       - name: Patch Flutter dropdown filter
         working-directory: rustdesk_src
@@ -167,6 +184,7 @@ jobs:
         env:
           VCPKG_DEFAULT_HOST_TRIPLET: x64-windows-static
         run: |
+          echo "VCPKG_ROOT=C:/vcpkg" >> "$GITHUB_ENV"
           "$VCPKG_ROOT/vcpkg" install \
             --triplet x64-windows-static \
             --x-install-root="$VCPKG_ROOT/installed"
@@ -176,6 +194,7 @@ jobs:
         env:
           RENDEZVOUS_SERVER: ${{ secrets.RENDEZVOUS_SERVER }}
           RS_PUB_KEY: ${{ secrets.RS_PUB_KEY }}
+          VCPKG_ROOT: C:\vcpkg
         run: |
           python build.py --portable --flutter --skip-portable-pack --hwcodec
 
