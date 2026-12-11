@@ -1,0 +1,146 @@
+name: Build MrcRemote Windows
+
+on:
+  workflow_dispatch:
+    inputs:
+      rustdesk_ref:
+        description: "RustDesk git branch or release tag (e.g. master or 1.3.9)"
+        required: false
+        default: "master"
+      app_name:
+        description: "Application display name"
+        required: false
+        default: "MrcRemote"
+      company_name:
+        description: "Publisher / Company name"
+        required: false
+        default: "MrcRemote"
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - name: Checkout MrcRemote branding repo
+        uses: actions/checkout@v4
+
+      - name: Clone official RustDesk source
+        run: |
+          git clone --depth 1 --branch "${{ github.event.inputs.rustdesk_ref || 'master' }}" --recurse-submodules https://github.com/rustdesk/rustdesk.git rustdesk_src
+
+      - name: Apply MrcRemote branding & icons
+        env:
+          APP_NAME: ${{ github.event.inputs.app_name || 'MrcRemote' }}
+          COMPANY_NAME: ${{ github.event.inputs.company_name || 'MrcRemote' }}
+          RENDEZVOUS_SERVER: ${{ secrets.RENDEZVOUS_SERVER }}
+          RS_PUB_KEY: ${{ secrets.RS_PUB_KEY }}
+        run: |
+          python scripts/rebrand.py `
+            --rustdesk-dir rustdesk_src `
+            --assets-dir assets `
+            --app-name "$env:APP_NAME" `
+            --company "$env:COMPANY_NAME"
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Enable Flutter Windows desktop
+        run: |
+          flutter config --enable-windows-desktop
+          flutter --version
+
+      - name: Setup LLVM / Clang
+        run: |
+          choco install -y llvm
+          echo "LIBCLANG_PATH=C:\Program Files\LLVM\bin" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Cache vcpkg packages
+        id: cache-vcpkg
+        uses: actions/cache@v4
+        with:
+          path: C:\vcpkg_custom
+          key: vcpkg-win-x64-static-v1
+
+      - name: Setup vcpkg dependencies
+        run: |
+          if (-not (Test-Path "C:\vcpkg_custom\vcpkg.exe")) {
+            git clone https://github.com/microsoft/vcpkg.git C:\vcpkg_custom
+            & C:\vcpkg_custom\bootstrap-vcpkg.bat
+          }
+          echo "VCPKG_ROOT=C:\vcpkg_custom" | Out-File -FilePath $env:GITHUB_ENV -Append
+          & C:\vcpkg_custom\vcpkg.exe install `
+            libvpx:x64-windows-static `
+            libyuv:x64-windows-static `
+            opus:x64-windows-static `
+            aom:x64-windows-static
+
+      - name: Cache Cargo registry & build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin/
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+          key: cargo-win-${{ hashFiles('rustdesk_src/Cargo.lock') }}
+          restore-keys: |
+            cargo-win-
+
+      - name: Build MrcRemote (Flutter Windows)
+        working-directory: rustdesk_src
+        env:
+          RENDEZVOUS_SERVER: ${{ secrets.RENDEZVOUS_SERVER }}
+          RS_PUB_KEY: ${{ secrets.RS_PUB_KEY }}
+          VCPKG_ROOT: C:\vcpkg_custom
+        run: |
+          python build.py --flutter --portable
+
+      - name: Prepare portable output & build Inno Setup installer
+        run: |
+          New-Item -ItemType Directory -Force -Path dist\portable | Out-Null
+
+          $releaseDir = "rustdesk_src\flutter\build\windows\x64\runner\Release"
+          if (-not (Test-Path $releaseDir)) {
+            $releaseDir = "rustdesk_src\flutter\build\windows\runner\Release"
+          }
+          if (-not (Test-Path $releaseDir)) {
+            throw "Flutter Windows Release directory not found."
+          }
+
+          Copy-Item -Path "$releaseDir\*" -Destination "dist\portable\" -Recurse -Force
+
+          $origExe = Join-Path "dist\portable" "rustdesk.exe"
+          $newExe  = Join-Path "dist\portable" "MrcRemote.exe"
+          if ((Test-Path $origExe) -and -not (Test-Path $newExe)) {
+            Rename-Item -Path $origExe -NewName "MrcRemote.exe"
+          }
+
+          Get-ChildItem -Path "rustdesk_src" -Filter "rustdesk-*.exe" -ErrorAction SilentlyContinue | ForEach-Object {
+            Copy-Item $_.FullName -Destination "dist\MrcRemote-Portable.exe" -Force
+          }
+
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install -y innosetup
+          }
+          & $iscc "installer\mrcremote.iss"
+
+      - name: Upload MrcRemote Windows Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: MrcRemote-Windows
+          path: |
+            dist\MrcRemote-Setup.exe
+            dist\MrcRemote-Portable.exe
+            dist\portable\
