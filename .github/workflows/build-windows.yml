@@ -127,25 +127,33 @@ jobs:
         with:
           version: ${{ env.LLVM_VERSION }}
 
-      - name: Install Flutter (pinned v2.12.0 action)
-        id: flutter
-        uses: subosito/flutter-action@2783a3f08e1baf891508463f8c6653c258246225
+      - name: Cache Flutter SDK
+        id: cache-flutter
+        uses: actions/cache@v4
         with:
-          channel: "stable"
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          architecture: x64
+          path: C:\flutter
+          key: flutter-win-x64-${{ env.FLUTTER_VERSION }}
+
+      - name: Install Flutter SDK directly (3.24.5)
+        run: |
+          if (-not (Test-Path "C:\flutter\bin\flutter.bat")) {
+            Write-Host "Downloading Flutter ${{ env.FLUTTER_VERSION }}..."
+            curl.exe -fsSL -o C:\flutter.zip "https://storage.googleapis.com/flutter_infra_release/releases/stable/windows/flutter_windows_${{ env.FLUTTER_VERSION }}-stable.zip"
+            7z x C:\flutter.zip -oC:\ -y | Out-Null
+            Remove-Item C:\flutter.zip -Force
+          }
+          git config --global --add safe.directory C:/flutter
+          "C:\flutter\bin" | Out-File -FilePath $env:GITHUB_PATH -Append
+          & C:\flutter\bin\flutter.bat --version
 
       - name: Replace Flutter engine with RustDesk custom x64 engine
         working-directory: rustdesk_src
         run: |
-          flutter precache --windows
-          $flutterRoot = "${{ steps.flutter.outputs['CACHE-PATH'] }}"
-          if (-not $flutterRoot) {
-            $flutterRoot = "C:\hostedtoolcache\windows\flutter\stable-${{ env.FLUTTER_VERSION }}-x64"
-          }
-          $engineDir = Join-Path $flutterRoot "bin\cache\artifacts\engine\windows-x64-release"
+          & C:\flutter\bin\flutter.bat config --enable-windows-desktop
+          & C:\flutter\bin\flutter.bat precache --windows
+          $engineDir = "C:\flutter\bin\cache\artifacts\engine\windows-x64-release"
           New-Item -ItemType Directory -Force -Path $engineDir | Out-Null
-          Invoke-WebRequest -Uri https://github.com/rustdesk/engine/releases/download/main/windows-x64-release.zip -OutFile windows-x64-release.zip
+          curl.exe -fsSL -o windows-x64-release.zip "https://github.com/rustdesk/engine/releases/download/main/windows-x64-release.zip"
           Expand-Archive -Path windows-x64-release.zip -DestinationPath windows-x64-release -Force
           Copy-Item -Path "windows-x64-release\*" -Destination $engineDir -Recurse -Force
           Write-Host "Replaced Flutter engine at: $engineDir"
@@ -155,15 +163,15 @@ jobs:
         shell: bash
         run: |
           if [ -f ".github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff" ]; then
-            FLUTTER_DIR=$(dirname $(dirname $(which flutter)))
-            cp .github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff "$FLUTTER_DIR"
-            cd "$FLUTTER_DIR"
+            cp .github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff /c/flutter/
+            cd /c/flutter
             git apply flutter_3.24.4_dropdown_menu_enableFilter.diff || true
           fi
 
       - name: Get Flutter packages
         working-directory: rustdesk_src/flutter
-        run: flutter pub get --enforce-lockfile
+        run: |
+          & C:\flutter\bin\flutter.bat pub get --enforce-lockfile
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -180,14 +188,11 @@ jobs:
 
       - name: Install vcpkg dependencies
         working-directory: rustdesk_src
-        shell: bash
         env:
           VCPKG_DEFAULT_HOST_TRIPLET: x64-windows-static
         run: |
-          echo "VCPKG_ROOT=C:/vcpkg" >> "$GITHUB_ENV"
-          "$VCPKG_ROOT/vcpkg" install \
-            --triplet x64-windows-static \
-            --x-install-root="$VCPKG_ROOT/installed"
+          echo "VCPKG_ROOT=C:\vcpkg" | Out-File -FilePath $env:GITHUB_ENV -Append
+          & C:\vcpkg\vcpkg.exe install --triplet x64-windows-static --x-install-root="C:\vcpkg\installed"
 
       - name: Build MrcRemote (Flutter Windows)
         working-directory: rustdesk_src
