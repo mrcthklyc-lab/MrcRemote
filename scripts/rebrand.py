@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-MrcRemote — RustDesk Open-Source Rebranding Script
-Applies custom application name, Windows metadata, icons, and optional
-self-hosted server configuration to a fresh rustdesk/rustdesk checkout.
+MrcRemote — Full RustDesk Open-Source Rebranding Script
+Updates app name, Windows service & tray strings, UI language strings,
+Windows executable metadata, icons, and optional self-hosted server config.
 """
 
 from __future__ import annotations
@@ -36,6 +36,35 @@ def copy_if_target_dir_exists(src: Path, dst: Path) -> bool:
     return True
 
 
+def rebrand_lang_files(rustdesk_dir: Path, app_name: str) -> None:
+    """Replace user-facing 'RustDesk' text in translation values (keeps URLs intact)."""
+    lang_dir = rustdesk_dir / "src" / "lang"
+    if not lang_dir.is_dir():
+        return
+    count = 0
+    for rs_file in sorted(lang_dir.glob("*.rs")):
+        if rs_file.name == "mod.rs":
+            continue
+        original = rs_file.read_text(encoding="utf-8", errors="ignore")
+        lines = original.splitlines(keepends=True)
+        changed = False
+        new_lines = []
+        for line in lines:
+            # Only replace inside the translated value (second quoted string on a tuple line)
+            # and never corrupt URLs like https://rustdesk.com
+            if '", "' in line and "RustDesk" in line and "http" not in line.lower():
+                key_part, sep, val_part = line.partition('", "')
+                new_val = val_part.replace("RustDesk", app_name)
+                if new_val != val_part:
+                    line = key_part + sep + new_val
+                    changed = True
+            new_lines.append(line)
+        if changed:
+            rs_file.write_text("".join(new_lines), encoding="utf-8")
+            count += 1
+    print(f"[LANG]    Updated {count} language files in {lang_dir}")
+
+
 def rebrand(
     rustdesk_dir: Path,
     assets_dir: Path,
@@ -47,7 +76,7 @@ def rebrand(
     app_slug = re.sub(r"[^a-zA-Z0-9_-]+", "", app_name).lower() or "mrcremote"
     print(f"=== Rebranding RustDesk at {rustdesk_dir} -> {app_name} ({app_slug}) ===")
 
-    # 1. Core Rust config (APP_NAME + optional default server/key)
+    # 1. Core Rust config (APP_NAME, ORG, optional server/key)
     config_rs = rustdesk_dir / "libs" / "hbb_common" / "src" / "config.rs"
     config_patterns: list[tuple[str, str]] = [
         (r'pub static ref APP_NAME:\s*RwLock<String>\s*=\s*RwLock::new\("RustDesk"\.to_owned\(\)\);',
@@ -69,7 +98,25 @@ def rebrand(
         )
     replace_in_file(config_rs, config_patterns)
 
-    # 2. Windows Runner.rc metadata (File Properties -> Details)
+    # 2. Windows Service & System Tray display names / descriptions
+    for rel in [
+        "src/platform/windows.rs",
+        "src/tray.rs",
+        "src/server/service.rs",
+    ]:
+        replace_in_file(
+            rustdesk_dir / rel,
+            [
+                (r'"RustDesk Service"', f'"{app_name} Service"'),
+                (r'"RustDesk Tray"', f'"{app_name} Tray"'),
+                (r'"RustDesk"', f'"{app_name}"'),
+            ],
+        )
+
+    # 3. Translation / UI language files (Turkish, English, etc.)
+    rebrand_lang_files(rustdesk_dir, app_name)
+
+    # 4. Windows Runner.rc metadata (File Properties -> Details)
     runner_rc = rustdesk_dir / "flutter" / "windows" / "runner" / "Runner.rc"
     replace_in_file(
         runner_rc,
@@ -83,7 +130,7 @@ def rebrand(
         ],
     )
 
-    # 3. Windows Flutter main.cpp window title
+    # 5. Windows Flutter main.cpp window title
     main_cpp = rustdesk_dir / "flutter" / "windows" / "runner" / "main.cpp"
     replace_in_file(
         main_cpp,
@@ -93,7 +140,7 @@ def rebrand(
         ],
     )
 
-    # 4. Windows manifest / build.rs metadata if present
+    # 6. build.rs Windows resource metadata
     build_rs = rustdesk_dir / "build.rs"
     replace_in_file(
         build_rs,
@@ -104,7 +151,7 @@ def rebrand(
         ],
     )
 
-    # 5. Replace application & tray icons
+    # 7. Replace application & tray icons
     ico_src = assets_dir / "icon.ico"
     png_512 = assets_dir / "icon.png"
     png_128 = assets_dir / "icon_128x128.png"
