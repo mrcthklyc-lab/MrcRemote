@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 """
-MrcRemote — Full RustDesk Open-Source Rebranding Script
-Updates app name, Windows service & tray strings, UI language strings,
-Windows executable metadata, icons, and optional self-hosted server config.
+MrcRemote — Full RustDesk Open-Source Rebranding & UI Theme Script
+Applies:
+  1. Custom app name, Windows service/tray names, and metadata (Runner.rc, main.cpp, build.rs)
+  2. Complete user-facing 'RustDesk' -> 'MrcRemote' text cleanup (src/lang/*.rs + flutter/lib/**/*.dart)
+  3. All 16 application, header, SVG, PNG, and Windows ICO logo assets
+  4. MrcRemote Dark Anthracite (#121418 / #1C1E24) + Coral-Red (#E5484D) UI theme overhaul,
+     custom sidebar brand header, and removal of RustDesk pricing promo links.
 """
 
 from __future__ import annotations
@@ -37,7 +41,7 @@ def copy_if_target_dir_exists(src: Path, dst: Path) -> bool:
 
 
 def rebrand_lang_files(rustdesk_dir: Path, app_name: str) -> None:
-    """Replace user-facing 'RustDesk' text in translation values (keeps URLs intact)."""
+    """Replace user-facing 'RustDesk' text in all translation values (preserves URLs)."""
     lang_dir = rustdesk_dir / "src" / "lang"
     if not lang_dir.is_dir():
         return
@@ -50,8 +54,6 @@ def rebrand_lang_files(rustdesk_dir: Path, app_name: str) -> None:
         changed = False
         new_lines = []
         for line in lines:
-            # Only replace inside the translated value (second quoted string on a tuple line)
-            # and never corrupt URLs like https://rustdesk.com
             if '", "' in line and "RustDesk" in line and "http" not in line.lower():
                 key_part, sep, val_part = line.partition('", "')
                 new_val = val_part.replace("RustDesk", app_name)
@@ -63,6 +65,161 @@ def rebrand_lang_files(rustdesk_dir: Path, app_name: str) -> None:
             rs_file.write_text("".join(new_lines), encoding="utf-8")
             count += 1
     print(f"[LANG]    Updated {count} language files in {lang_dir}")
+
+
+def rebrand_flutter_ui_strings(rustdesk_dir: Path, app_name: str) -> None:
+    """Safely replace user-facing 'RustDesk' string literals in Flutter Dart UI files."""
+    lib_dir = rustdesk_dir / "flutter" / "lib"
+    if not lib_dir.is_dir():
+        return
+    count = 0
+    # Only touch literal UI display strings (never imports, URLs, or package/class identifiers)
+    literal_replacements = [
+        ("'RustDesk Remote Desktop'", f"'{app_name} Remote Desktop'"),
+        ('"RustDesk Remote Desktop"', f'"{app_name} Remote Desktop"'),
+        ("'RustDesk'", f"'{app_name}'"),
+        ('"RustDesk"', f'"{app_name}"'),
+    ]
+    for dart_file in sorted(lib_dir.rglob("*.dart")):
+        original = dart_file.read_text(encoding="utf-8", errors="ignore")
+        if "RustDesk" not in original:
+            continue
+        lines = original.splitlines(keepends=True)
+        changed = False
+        new_lines = []
+        for line in lines:
+            stripped = line.strip()
+            if (
+                stripped.startswith("import ")
+                or stripped.startswith("export ")
+                or "http" in line.lower()
+                or "rustdesk.com" in line.lower()
+            ):
+                new_lines.append(line)
+                continue
+            updated_line = line
+            for old, new in literal_replacements:
+                if old in updated_line:
+                    updated_line = updated_line.replace(old, new)
+            if updated_line != line:
+                changed = True
+            new_lines.append(updated_line)
+        if changed:
+            dart_file.write_text("".join(new_lines), encoding="utf-8")
+            count += 1
+    print(f"[DART]    Updated user-facing strings in {count} Flutter UI files")
+
+
+def apply_mrcremote_ui_theme(rustdesk_dir: Path, app_name: str) -> None:
+    """Apply MrcRemote Dark Anthracite + Coral-Red (#E5484D) theme and clean brand header."""
+    # 1. flutter/lib/common.dart: palette, dark default theme, and custom brand header
+    common_dart = rustdesk_dir / "flutter" / "lib" / "common.dart"
+    custom_logo_widget = """Widget loadLogo() => Builder(
+      builder: (context) {
+        final isDark = Theme.of(context).brightness == Brightness.dark;
+        final primaryText = isDark ? Colors.white : const Color(0xFF14161A);
+        final subText = isDark ? const Color(0xFFA0A8B8) : const Color(0xFF525866);
+        return Container(
+          margin: const EdgeInsets.fromLTRB(14, 16, 14, 12),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF1C1E24) : const Color(0xFFF3F4F6),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: isDark ? const Color(0xFF2B2F3A) : const Color(0xFFE2E5EC),
+              width: 1,
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              loadIcon(34),
+              const SizedBox(width: 10),
+              Flexible(
+                child: RichText(
+                  overflow: TextOverflow.ellipsis,
+                  text: TextSpan(
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.3,
+                    ),
+                    children: [
+                      TextSpan(text: 'M', style: TextStyle(color: primaryText)),
+                      const TextSpan(text: 'R', style: TextStyle(color: Color(0xFFE5484D))),
+                      TextSpan(text: 'C', style: TextStyle(color: primaryText)),
+                      TextSpan(
+                        text: ' Remote',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: subText,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );"""
+
+    replace_in_file(
+        common_dart,
+        [
+            # Signature MrcRemote Coral-Red accent & refined anthracite dark palette
+            (r"static const Color accent = Color\(0xFF0071FF\);",
+             "static const Color accent = Color(0xFFE5484D);"),
+            (r"static const Color accent50 = Color\(0x770071FF\);",
+             "static const Color accent50 = Color(0x77E5484D);"),
+            (r"static const Color accent80 = Color\(0xAA0071FF\);",
+             "static const Color accent80 = Color(0xAAE5484D);"),
+            (r"static const Color canvasColor = Color\(0xFF212121\);",
+             "static const Color canvasColor = Color(0xFF181A1F);"),
+            (r"static const Color idColor = Color\(0xFF00B6F0\);",
+             "static const Color idColor = Color(0xFFFF5C61);"),
+            (r"static const Color button = Color\(0xFF2C8CFF\);",
+             "static const Color button = Color(0xFFE5484D);"),
+            (r"scaffoldBackgroundColor: Color\(0xFF18191E\),",
+             "scaffoldBackgroundColor: Color(0xFF121418),"),
+            (r"dialogBackgroundColor: Color\(0xFF18191E\),",
+             "dialogBackgroundColor: Color(0xFF16181E),"),
+            (r"cardColor: Color\(0xFF24252B\),",
+             "cardColor: Color(0xFF1C1E24),"),
+            (r"primary: Colors\.blue, secondary: accent,",
+             "primary: accent, secondary: accent,"),
+            # Default to sleek Dark Mode when user has not explicitly picked a theme yet
+            (r"return ThemeMode\.system;",
+             "return ThemeMode.dark;"),
+            # Custom branded MrcRemote sidebar header
+            (r"Widget loadLogo\(\) => const _Logo\(\);",
+             custom_logo_widget),
+        ],
+    )
+
+    # 2. flutter/lib/desktop/pages/desktop_home_page.dart: coral-red border + spacious sidebar
+    home_dart = rustdesk_dir / "flutter" / "lib" / "desktop" / "pages" / "desktop_home_page.dart"
+    replace_in_file(
+        home_dart,
+        [
+            (r"const borderColor = Color\(0xFF2F65BA\);",
+             "const borderColor = Color(0xFFE5484D);"),
+            (r"width: isIncomingOnly \? 280\.0 : 200\.0,",
+             "width: isIncomingOnly ? 280.0 : 236.0,"),
+        ],
+    )
+
+    # 3. flutter/lib/desktop/pages/connection_page.dart: hide RustDesk pricing promo link
+    conn_dart = rustdesk_dir / "flutter" / "lib" / "desktop" / "pages" / "connection_page.dart"
+    replace_in_file(
+        conn_dart,
+        [
+            (r"if \(!isIncomingOnly\) setupServerWidget\(\),",
+             "// setupServerWidget hidden for MrcRemote"),
+        ],
+    )
 
 
 def rebrand(
@@ -113,10 +270,14 @@ def rebrand(
             ],
         )
 
-    # 3. Translation / UI language files (Turkish, English, etc.)
+    # 3. Translation / UI language files + Flutter Dart user-facing strings
     rebrand_lang_files(rustdesk_dir, app_name)
+    rebrand_flutter_ui_strings(rustdesk_dir, app_name)
 
-    # 4. Windows Runner.rc metadata (File Properties -> Details)
+    # 4. MrcRemote UI theme overhaul (Dark Anthracite + Coral-Red + brand header)
+    apply_mrcremote_ui_theme(rustdesk_dir, app_name)
+
+    # 5. Windows Runner.rc metadata (File Properties -> Details)
     # Note: upstream Runner.rc already appends `"\0"` after each quoted value.
     runner_rc = rustdesk_dir / "flutter" / "windows" / "runner" / "Runner.rc"
     replace_in_file(
@@ -131,7 +292,7 @@ def rebrand(
         ],
     )
 
-    # 5. Windows Flutter main.cpp window title
+    # 6. Windows Flutter main.cpp window title
     main_cpp = rustdesk_dir / "flutter" / "windows" / "runner" / "main.cpp"
     replace_in_file(
         main_cpp,
@@ -141,7 +302,7 @@ def rebrand(
         ],
     )
 
-    # 6. build.rs Windows resource metadata
+    # 7. build.rs Windows resource metadata
     build_rs = rustdesk_dir / "build.rs"
     replace_in_file(
         build_rs,
@@ -152,10 +313,13 @@ def rebrand(
         ],
     )
 
-    # 7. Replace application & tray icons
+    # 8. Replace ALL application, header, SVG & tray icons across res/ and flutter/
     ico_src = assets_dir / "icon.ico"
+    svg_src = assets_dir / "icon.svg"
     png_512 = assets_dir / "icon.png"
+    png_256 = assets_dir / "icon_256x256.png"
     png_128 = assets_dir / "icon_128x128.png"
+    png_64 = assets_dir / "icon_64x64.png"
     png_32 = assets_dir / "icon_32x32.png"
 
     icon_targets = [
@@ -163,8 +327,16 @@ def rebrand(
         (ico_src, rustdesk_dir / "res" / "tray-icon.ico"),
         (ico_src, rustdesk_dir / "flutter" / "windows" / "runner" / "resources" / "app_icon.ico"),
         (ico_src, rustdesk_dir / "flutter" / "assets" / "tray_icon.ico"),
+        (svg_src, rustdesk_dir / "flutter" / "assets" / "icon.svg"),
+        (svg_src, rustdesk_dir / "res" / "logo.svg"),
+        (svg_src, rustdesk_dir / "res" / "logo-header.svg"),
+        (svg_src, rustdesk_dir / "res" / "scalable.svg"),
+        (png_512, rustdesk_dir / "res" / "icon.png"),
+        (png_512, rustdesk_dir / "res" / "mac-icon.png"),
         (png_512, rustdesk_dir / "flutter" / "assets" / "icon.png"),
+        (png_256, rustdesk_dir / "res" / "128x128@2x.png"),
         (png_128, rustdesk_dir / "res" / "128x128.png"),
+        (png_64, rustdesk_dir / "res" / "64x64.png"),
         (png_32, rustdesk_dir / "res" / "32x32.png"),
         (png_32, rustdesk_dir / "flutter" / "assets" / "tray_icon.png"),
     ]
