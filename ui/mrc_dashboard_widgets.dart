@@ -5,309 +5,321 @@ import 'package:flutter_hbb/desktop/pages/desktop_setting_page.dart';
 import 'package:flutter_hbb/desktop/widgets/mrc_license.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:flutter_hbb/models/server_model.dart';
+import 'package:flutter_hbb/models/state_model.dart';
 import 'package:get/get.dart';
 import 'package:provider/provider.dart';
 
-class MrcSidebar extends StatelessWidget {
-  const MrcSidebar({Key? key}) : super(key: key);
+/// Top header bar matching MrcRemote's sleek Pro Dashboard design.
+class MrcTopBar extends StatelessWidget {
+  const MrcTopBar({Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? const Color(0xFF15171D) : const Color(0xFFF8F9FB);
-    final borderColor =
-        isDark ? const Color(0xFF252934) : const Color(0xFFE4E7EE);
-    final primaryText = isDark ? Colors.white : const Color(0xFF14161A);
-    final subText =
-        isDark ? const Color(0xFF8E96A8) : const Color(0xFF646C7C);
+    final barBg = isDark ? const Color(0xFF12141A) : Colors.white;
+    final border =
+        isDark ? const Color(0xFF232732) : const Color(0xFFE4E7EE);
+    final fg = isDark ? Colors.white : const Color(0xFF14161A);
+    final sub = isDark ? const Color(0xFF8E96A8) : const Color(0xFF646C7C);
     final tr = mrcIsTr();
     final lic = MrcLicenseManager.current();
 
     return Container(
-      width: 228,
+      height: 54,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
-        color: bgColor,
-        border: Border(right: BorderSide(color: borderColor, width: 1)),
+        color: barBg,
+        border: Border(bottom: BorderSide(color: border, width: 1)),
+      ),
+      child: Row(
+        children: [
+          // Brand Icon + Uniform-color "MRC Remote" title (no red R)
+          ClipRRect(
+            borderRadius: BorderRadius.circular(7),
+            child: Image.asset(
+              'assets/icon.png',
+              width: 28,
+              height: 28,
+              filterQuality: FilterQuality.high,
+              errorBuilder: (_, __, ___) => loadIcon(28),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Text(
+            'MRC Remote',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.2,
+              color: fg,
+            ),
+          ),
+          const Spacer(),
+
+          // License Status Pill
+          Obx(() {
+            final isPro = MrcLicenseManager.proVersionRx.value || lic.isPro;
+            return InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: () => showMrcUpgradeDialog(context),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? const Color(0xFF1C1F28)
+                      : const Color(0xFFF3F5F8),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: isPro
+                        ? const Color(0xFF22C55E).withOpacity(0.5)
+                        : const Color(0xFFE5484D).withOpacity(0.45),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      isPro
+                          ? Icons.verified_rounded
+                          : Icons.workspace_premium_outlined,
+                      size: 15,
+                      color: isPro
+                          ? const Color(0xFF22C55E)
+                          : const Color(0xFFE5484D),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      isPro
+                          ? 'MrcRemote Pro'
+                          : (tr ? 'Ücretsiz (15 dk)' : 'Free Trial (15m)'),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: fg,
+                      ),
+                    ),
+                    if (!isPro) ...[
+                      const SizedBox(width: 8),
+                      Text(
+                        tr ? 'Lisansa Yükselt →' : 'Upgrade →',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFFE5484D),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            );
+          }),
+          const SizedBox(width: 10),
+
+          // Live Ready Status Pill
+          Obx(() {
+            final ready = stateGlobal.svcStatus.value == SvcStatus.ready;
+            final dotColor =
+                ready ? const Color(0xFF22C55E) : const Color(0xFFF59E0B);
+            return Container(
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+              decoration: BoxDecoration(
+                color: dotColor.withOpacity(isDark ? 0.14 : 0.12),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: dotColor.withOpacity(0.35)),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 7,
+                    height: 7,
+                    decoration: BoxDecoration(
+                      color: dotColor,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    ready
+                        ? (tr ? 'Hazır' : 'Ready')
+                        : (tr ? 'Bağlanıyor' : 'Connecting'),
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: ready ? const Color(0xFF4ADE80) : dotColor,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+          const SizedBox(width: 8),
+
+          // Quick Settings Icon
+          IconButton(
+            tooltip: tr ? 'Ayarlar' : 'Settings',
+            icon: Icon(Icons.settings_outlined, size: 19, color: sub),
+            onPressed: () =>
+                DesktopSettingPage.switch2page(SettingsTabKey.general),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Narrow 80px left navigation icon rail (Screenshot 4 layout).
+class MrcIconRail extends StatelessWidget {
+  const MrcIconRail({Key? key}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final railBg = isDark ? const Color(0xFF14161D) : const Color(0xFFF7F8FA);
+    final border =
+        isDark ? const Color(0xFF232732) : const Color(0xFFE4E7EE);
+    final fg = isDark ? Colors.white : const Color(0xFF14161A);
+    final sub = isDark ? const Color(0xFF8E96A8) : const Color(0xFF646C7C);
+    final tr = mrcIsTr();
+
+    return Container(
+      width: 84,
+      decoration: BoxDecoration(
+        color: railBg,
+        border: Border(right: BorderSide(color: border, width: 1)),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Brand Lockup
+          const SizedBox(height: 12),
+          _RailNavItem(
+            icon: Icons.home_outlined,
+            label: tr ? 'Ana Sayfa' : 'Home',
+            active: true,
+            onTap: () {},
+          ),
+          _RailNavItem(
+            icon: Icons.language_rounded,
+            label: tr ? 'Ağ' : 'Network',
+            onTap: () =>
+                DesktopSettingPage.switch2page(SettingsTabKey.network),
+          ),
+          _RailNavItem(
+            icon: Icons.shield_outlined,
+            label: tr ? 'Güvenlik' : 'Security',
+            onTap: () =>
+                DesktopSettingPage.switch2page(SettingsTabKey.safety),
+          ),
+          _RailNavItem(
+            icon: Icons.monitor_outlined,
+            label: tr ? 'Görünüm' : 'Display',
+            onTap: () =>
+                DesktopSettingPage.switch2page(SettingsTabKey.display),
+          ),
+          _RailNavItem(
+            icon: Icons.settings_outlined,
+            label: tr ? 'Ayarlar' : 'Settings',
+            onTap: () =>
+                DesktopSettingPage.switch2page(SettingsTabKey.general),
+          ),
+          _RailNavItem(
+            icon: Icons.info_outline_rounded,
+            label: tr ? 'Hakkında' : 'About',
+            onTap: () =>
+                DesktopSettingPage.switch2page(SettingsTabKey.about),
+          ),
+          const Spacer(),
+
+          // Compact Theme + Language Switcher
           Padding(
-            padding: const EdgeInsets.fromLTRB(18, 20, 16, 16),
-            child: Row(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Column(
               children: [
-                loadIcon(34),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: RichText(
-                    overflow: TextOverflow.ellipsis,
-                    text: TextSpan(
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.2,
-                      ),
+                InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () => MyTheme.changeDarkMode(
+                      isDark ? ThemeMode.light : ThemeMode.dark),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? const Color(0xFF1D202A)
+                          : const Color(0xFFECEFF4),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: border),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        TextSpan(
-                            text: 'M', style: TextStyle(color: primaryText)),
-                        const TextSpan(
-                            text: 'R',
-                            style: TextStyle(color: Color(0xFFE5484D))),
-                        TextSpan(
-                            text: 'C', style: TextStyle(color: primaryText)),
-                        TextSpan(
-                          text: ' Remote',
+                        Icon(
+                          isDark
+                              ? Icons.light_mode_outlined
+                              : Icons.dark_mode_outlined,
+                          size: 13,
+                          color: const Color(0xFFE5484D),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          isDark
+                              ? (tr ? 'Açık' : 'Light')
+                              : (tr ? 'Koyu' : 'Dark'),
                           style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: primaryText.withOpacity(0.88),
-                          ),
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w600,
+                              color: fg),
                         ),
                       ],
                     ),
                   ),
                 ),
-              ],
-            ),
-          ),
-
-          // Navigation Items
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              children: [
-                _SidebarNavItem(
-                  icon: Icons.home_rounded,
-                  label: tr ? 'Ana Sayfa' : 'Home',
-                  active: true,
-                  onTap: () {},
-                ),
-                const SizedBox(height: 4),
-                _SidebarNavItem(
-                  icon: Icons.hub_outlined,
-                  label: tr ? 'Ağ' : 'Network',
-                  onTap: () =>
-                      DesktopSettingPage.switch2page(SettingsTabKey.network),
-                ),
-                const SizedBox(height: 4),
-                _SidebarNavItem(
-                  icon: Icons.shield_outlined,
-                  label: tr ? 'Güvenlik' : 'Security',
-                  onTap: () =>
-                      DesktopSettingPage.switch2page(SettingsTabKey.safety),
-                ),
-                const SizedBox(height: 4),
-                _SidebarNavItem(
-                  icon: Icons.monitor_outlined,
-                  label: tr ? 'Görünüm' : 'Display',
-                  onTap: () =>
-                      DesktopSettingPage.switch2page(SettingsTabKey.display),
-                ),
-                const SizedBox(height: 4),
-                _SidebarNavItem(
-                  icon: Icons.settings_outlined,
-                  label: tr ? 'Ayarlar' : 'Settings',
-                  onTap: () =>
-                      DesktopSettingPage.switch2page(SettingsTabKey.general),
-                ),
-                const SizedBox(height: 4),
-                _SidebarNavItem(
-                  icon: Icons.info_outline_rounded,
-                  label: tr ? 'Hakkında' : 'About',
-                  onTap: () =>
-                      DesktopSettingPage.switch2page(SettingsTabKey.about),
-                ),
-              ],
-            ),
-          ),
-
-          // License Status Card + Theme/Language Switches + Signature Footer
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Pro / Trial Badge Card
-                Obx(() {
-                  final isPro = MrcLicenseManager.proVersionRx.value || lic.isPro;
-                  return InkWell(
-                    borderRadius: BorderRadius.circular(10),
-                    onTap: () => showMrcUpgradeDialog(context),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: isPro
-                            ? const Color(0xFF22C55E).withOpacity(0.12)
-                            : const Color(0xFFE5484D).withOpacity(0.12),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: isPro
-                              ? const Color(0xFF22C55E).withOpacity(0.45)
-                              : const Color(0xFFE5484D).withOpacity(0.5),
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            isPro
-                                ? Icons.verified_rounded
-                                : Icons.workspace_premium_rounded,
-                            size: 17,
-                            color: isPro
-                                ? const Color(0xFF22C55E)
-                                : const Color(0xFFE5484D),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  isPro
-                                      ? 'MrcRemote Pro'
-                                      : (tr
-                                          ? 'Ücretsiz (15 dk)'
-                                          : 'Free Trial (15m)'),
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                    color: primaryText,
-                                  ),
-                                ),
-                                Text(
-                                  isPro
-                                      ? (tr ? 'Lisans Aktif' : 'License Active')
-                                      : (tr
-                                          ? 'Lisansla Yükselt →'
-                                          : 'Upgrade to Pro →'),
-                                  style: TextStyle(
-                                    fontSize: 10.5,
-                                    color: isPro
-                                        ? const Color(0xFF22C55E)
-                                        : const Color(0xFFE5484D),
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
+                const SizedBox(height: 6),
+                InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () async {
+                    final nextLang = tr ? 'en' : 'tr';
+                    await bind.mainSetLocalOption(key: 'lang', value: nextLang);
+                    Get.forceAppUpdate();
+                  },
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: 5),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? const Color(0xFF1D202A)
+                          : const Color(0xFFECEFF4),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: border),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      tr ? 'TR' : 'EN',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFFE5484D),
                       ),
                     ),
-                  );
-                }),
-                const SizedBox(height: 8),
-
-                // Theme + Language Toggle Row
-                Row(
-                  children: [
-                    Expanded(
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(9),
-                        onTap: () {
-                          MyTheme.changeDarkMode(
-                              isDark ? ThemeMode.light : ThemeMode.dark);
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 8),
-                          decoration: BoxDecoration(
-                            color: isDark
-                                ? const Color(0xFF1E212B)
-                                : const Color(0xFFECEFF4),
-                            borderRadius: BorderRadius.circular(9),
-                            border: Border.all(color: borderColor),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                isDark
-                                    ? Icons.light_mode_outlined
-                                    : Icons.dark_mode_outlined,
-                                size: 15,
-                                color: const Color(0xFFE5484D),
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                isDark
-                                    ? (tr ? 'Açık' : 'Light')
-                                    : (tr ? 'Koyu' : 'Dark'),
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: primaryText,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    InkWell(
-                      borderRadius: BorderRadius.circular(9),
-                      onTap: () async {
-                        final nextLang = tr ? 'en' : 'tr';
-                        await bind.mainSetLocalOption(
-                            key: 'lang', value: nextLang);
-                        Get.forceAppUpdate();
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: isDark
-                              ? const Color(0xFF1E212B)
-                              : const Color(0xFFECEFF4),
-                          borderRadius: BorderRadius.circular(9),
-                          border: Border.all(color: borderColor),
-                        ),
-                        child: Text(
-                          tr ? 'TR' : 'EN',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: const Color(0xFFE5484D),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 12),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        tr
-                            ? 'Bir MRC Software teknolojisi'
-                            : 'An MRC Software technology',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                          color: subText,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        tr
-                            ? 'RustDesk açık kaynak altyapısı ile'
-                            : 'Powered by open-source RustDesk',
-                        style: TextStyle(
-                          fontSize: 10,
-                          color: subText.withOpacity(0.65),
-                        ),
-                      ),
-                    ],
                   ),
                 ),
               ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(6, 0, 6, 10),
+            child: Text(
+              tr
+                  ? 'Bir MRC Software\nteknolojisi'
+                  : 'An MRC Software\ntechnology',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 9,
+                height: 1.25,
+                color: sub.withOpacity(0.8),
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
         ],
@@ -316,13 +328,13 @@ class MrcSidebar extends StatelessWidget {
   }
 }
 
-class _SidebarNavItem extends StatefulWidget {
+class _RailNavItem extends StatefulWidget {
   final IconData icon;
   final String label;
   final bool active;
   final VoidCallback onTap;
 
-  const _SidebarNavItem({
+  const _RailNavItem({
     required this.icon,
     required this.label,
     required this.onTap,
@@ -330,51 +342,57 @@ class _SidebarNavItem extends StatefulWidget {
   });
 
   @override
-  State<_SidebarNavItem> createState() => _SidebarNavItemState();
+  State<_RailNavItem> createState() => _RailNavItemState();
 }
 
-class _SidebarNavItemState extends State<_SidebarNavItem> {
+class _RailNavItemState extends State<_RailNavItem> {
   bool _hover = false;
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final activeBg = isDark
-        ? const Color(0xFFE5484D).withOpacity(0.15)
+        ? const Color(0xFFE5484D).withOpacity(0.14)
         : const Color(0xFFE5484D).withOpacity(0.10);
     final hoverBg =
-        isDark ? const Color(0xFF1F222C) : const Color(0xFFECEFF4);
-    final textColor = widget.active
+        isDark ? const Color(0xFF1D202A) : const Color(0xFFECEFF4);
+    final color = widget.active
         ? const Color(0xFFE5484D)
-        : (isDark ? const Color(0xFFD2D6E0) : const Color(0xFF2C313C));
+        : (isDark ? const Color(0xFFB4BAC8) : const Color(0xFF3E4554));
 
     return MouseRegion(
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
       child: InkWell(
-        borderRadius: BorderRadius.circular(10),
         onTap: widget.onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          width: double.infinity,
+          margin: const EdgeInsets.symmetric(vertical: 3),
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
           decoration: BoxDecoration(
             color: widget.active
                 ? activeBg
                 : (_hover ? hoverBg : Colors.transparent),
-            borderRadius: BorderRadius.circular(10),
+            border: widget.active
+                ? const Border(
+                    left: BorderSide(color: Color(0xFFE5484D), width: 3),
+                  )
+                : null,
           ),
-          child: Row(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(widget.icon, size: 18, color: textColor),
-              const SizedBox(width: 11),
-              Expanded(
-                child: Text(
-                  widget.label,
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight:
-                        widget.active ? FontWeight.w700 : FontWeight.w500,
-                    color: textColor,
-                  ),
+              Icon(widget.icon, size: 20, color: color),
+              const SizedBox(height: 5),
+              Text(
+                widget.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight:
+                      widget.active ? FontWeight.w700 : FontWeight.w500,
+                  color: color,
                 ),
               ),
             ],
@@ -385,20 +403,21 @@ class _SidebarNavItemState extends State<_SidebarNavItem> {
   }
 }
 
-class MrcBentoMiddleRow extends StatelessWidget {
+/// Unified Left Info & Quick Actions Column (Screenshot 4 layout).
+class MrcLeftInfoColumn extends StatelessWidget {
   final Widget statusWidget;
 
-  const MrcBentoMiddleRow({Key? key, required this.statusWidget})
+  const MrcLeftInfoColumn({Key? key, required this.statusWidget})
       : super(key: key);
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardBg = isDark ? const Color(0xFF1A1D24) : Colors.white;
+    final cardBg = isDark ? const Color(0xFF161820) : Colors.white;
     final cardBorder =
-        isDark ? const Color(0xFF282C38) : const Color(0xFFE4E7EE);
-    final fieldBg =
-        isDark ? const Color(0xFF12141A) : const Color(0xFFF3F5F8);
+        isDark ? const Color(0xFF242834) : const Color(0xFFE4E7EE);
+    final innerBg =
+        isDark ? const Color(0xFF1C1F29) : const Color(0xFFF3F5F8);
     final titleColor = isDark ? Colors.white : const Color(0xFF14161A);
     final subColor =
         isDark ? const Color(0xFF8E96A8) : const Color(0xFF646C7C);
@@ -408,249 +427,243 @@ class MrcBentoMiddleRow extends StatelessWidget {
       value: gFFI.serverModel,
       child: Consumer<ServerModel>(
         builder: (context, model, _) {
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Left Card: Your Desktop (ID & Permanent Password)
-              Expanded(
-                flex: 11,
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: cardBg,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: cardBorder),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+          return Container(
+            width: 328,
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: cardBg,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: cardBorder),
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Section 1: Your Desktop
+                  Row(
                     children: [
-                      Row(
-                        children: [
-                          const Icon(Icons.desktop_windows_rounded,
-                              size: 18, color: Color(0xFFE5484D)),
-                          const SizedBox(width: 8),
-                          Text(
-                            tr ? 'Sizin Masaüstünüz' : 'Your Desktop',
-                            style: TextStyle(
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w700,
-                              color: titleColor,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 3),
+                      const Icon(Icons.desktop_windows_rounded,
+                          size: 17, color: Color(0xFFE5484D)),
+                      const SizedBox(width: 8),
                       Text(
-                        tr
-                            ? 'Bu ID ve belirlediğiniz parola ile cihazınıza erişilebilir.'
-                            : 'Your desktop can be accessed with this ID and your password.',
-                        style: TextStyle(fontSize: 11.5, color: subColor),
-                      ),
-                      const SizedBox(height: 12),
-
-                      // ID Row
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: fieldBg,
-                          borderRadius: BorderRadius.circular(10),
-                          border: const Border(
-                            left: BorderSide(
-                                color: Color(0xFFE5484D), width: 3),
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(tr ? 'Kimlik (ID)' : 'Device ID',
-                                      style: TextStyle(
-                                          fontSize: 11, color: subColor)),
-                                  const SizedBox(height: 2),
-                                  SelectableText(
-                                    model.serverId.text,
-                                    style: TextStyle(
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: 1.0,
-                                      color: titleColor,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            IconButton(
-                              tooltip: tr ? 'Kimliği Kopyala' : 'Copy ID',
-                              icon: Icon(Icons.copy_rounded,
-                                  size: 18, color: subColor),
-                              onPressed: () {
-                                Clipboard.setData(ClipboardData(
-                                    text: model.serverId.text));
-                                showToast(translate('Copied'));
-                              },
-                            ),
-                          ],
+                        tr ? 'Sizin Masaüstünüz' : 'Your Desktop',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: titleColor,
                         ),
                       ),
-                      const SizedBox(height: 10),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    tr
+                        ? 'Bu ID ve belirlediğiniz parola ile cihazınıza erişilebilir.'
+                        : 'Your desktop can be accessed with this ID and password.',
+                    style: TextStyle(fontSize: 11.5, color: subColor),
+                  ),
+                  const SizedBox(height: 14),
 
-                      // Permanent Password Row
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 10),
-                        decoration: BoxDecoration(
-                          color: fieldBg,
-                          borderRadius: BorderRadius.circular(10),
-                          border: const Border(
-                            left: BorderSide(
-                                color: Color(0xFFE5484D), width: 3),
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                      tr
-                                          ? 'Erişim Parolası'
-                                          : 'Access Password',
-                                      style: TextStyle(
-                                          fontSize: 11, color: subColor)),
-                                  const SizedBox(height: 3),
-                                  Text(
-                                    model.verificationMethod ==
-                                            'use-permanent-password'
-                                        ? (tr
-                                            ? '••••••••  (Kalıcı parola aktif)'
-                                            : '••••••••  (Permanent password set)')
-                                        : (tr
-                                            ? 'Kendi parolanızı belirleyin'
-                                            : 'Set your own password'),
-                                    style: TextStyle(
-                                      fontSize: 13.5,
-                                      fontWeight: FontWeight.w600,
-                                      color: titleColor,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            ElevatedButton.icon(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFFE5484D),
-                                foregroundColor: Colors.white,
-                                elevation: 0,
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 12, vertical: 8),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(8),
+                  // ID Box
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 12),
+                    decoration: BoxDecoration(
+                      color: innerBg,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: cardBorder),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(tr ? 'Kimlik (ID)' : 'Device ID',
+                                  style: TextStyle(
+                                      fontSize: 11, color: subColor)),
+                              const SizedBox(height: 4),
+                              SelectableText(
+                                model.serverId.text,
+                                style: TextStyle(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 1.0,
+                                  color: titleColor,
                                 ),
                               ),
-                              icon: const Icon(Icons.lock_outline_rounded,
-                                  size: 15),
-                              label: Text(
-                                tr ? 'Parola Belirle' : 'Set Password',
-                                style: const TextStyle(
-                                    fontSize: 12, fontWeight: FontWeight.w600),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? const Color(0xFF252936)
+                                : const Color(0xFFE5E9F0),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: IconButton(
+                            tooltip: tr ? 'Kimliği Kopyala' : 'Copy ID',
+                            icon: Icon(Icons.copy_rounded,
+                                size: 17, color: titleColor.withOpacity(0.85)),
+                            onPressed: () {
+                              Clipboard.setData(
+                                  ClipboardData(text: model.serverId.text));
+                              showToast(translate('Copied'));
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+
+                  // Permanent Password Box
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 11),
+                    decoration: BoxDecoration(
+                      color: innerBg,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: cardBorder),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                  tr ? 'Erişim Parolası' : 'Access Password',
+                                  style: TextStyle(
+                                      fontSize: 11, color: subColor)),
+                              const SizedBox(height: 3),
+                              Text(
+                                model.verificationMethod ==
+                                        'use-permanent-password'
+                                    ? (tr
+                                        ? '•••••••• (Aktif)'
+                                        : '•••••••• (Active)')
+                                    : (tr
+                                        ? 'Kendi parolanızı belirleyin'
+                                        : 'Set your own password'),
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: titleColor,
+                                ),
                               ),
-                              onPressed: () =>
-                                  _showMrcSetPasswordDialog(context),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFFE5484D),
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 11, vertical: 9),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(9),
                             ),
-                          ],
+                          ),
+                          icon:
+                              const Icon(Icons.lock_outline_rounded, size: 14),
+                          label: Text(
+                            tr ? 'Parola Belirle' : 'Set Password',
+                            style: const TextStyle(
+                                fontSize: 11.5, fontWeight: FontWeight.w700),
+                          ),
+                          onPressed: () => _showMrcSetPasswordDialog(context),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Green Connection Status Banner
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF22C55E)
+                          .withOpacity(isDark ? 0.12 : 0.10),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: const Color(0xFF22C55E).withOpacity(0.32),
+                      ),
+                    ),
+                    child: statusWidget,
+                  ),
+
+                  const SizedBox(height: 18),
+                  Divider(height: 1, color: cardBorder),
+                  const SizedBox(height: 16),
+
+                  // Section 2: Quick Actions
+                  Row(
+                    children: [
+                      const Icon(Icons.bolt_rounded,
+                          size: 18, color: Color(0xFFE5484D)),
+                      const SizedBox(width: 6),
+                      Text(
+                        tr ? 'Hızlı İşlemler' : 'Quick Actions',
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w700,
+                          color: titleColor,
                         ),
                       ),
                     ],
                   ),
-                ),
-              ),
-
-              const SizedBox(width: 14),
-
-              // Right Card: Quick Actions & System Status
-              Expanded(
-                flex: 9,
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: cardBg,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: cardBorder),
+                  const SizedBox(height: 3),
+                  Text(
+                    tr
+                        ? 'Sık kullanılan işlemlere tek tıkla erişin.'
+                        : 'One-click access to everyday tools.',
+                    style: TextStyle(fontSize: 11.5, color: subColor),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        children: [
-                          const Icon(Icons.bolt_rounded,
-                              size: 19, color: Color(0xFFE5484D)),
-                          const SizedBox(width: 6),
-                          Text(
-                            tr ? 'Hızlı İşlemler' : 'Quick Actions',
-                            style: TextStyle(
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w700,
-                              color: titleColor,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        tr
-                            ? 'Sık kullanılan işlemlere tek tıkla erişin.'
-                            : 'Quick access to everyday controls.',
-                        style: TextStyle(fontSize: 11.5, color: subColor),
-                      ),
-                      const SizedBox(height: 12),
-                      _QuickActionButton(
-                        icon: Icons.copy_rounded,
-                        label: tr ? 'Kimliği Kopyala' : 'Copy Device ID',
-                        isDark: isDark,
-                        onTap: () {
-                          Clipboard.setData(
-                              ClipboardData(text: model.serverId.text));
-                          showToast(translate('Copied'));
-                        },
-                      ),
-                      const SizedBox(height: 8),
-                      _QuickActionButton(
-                        icon: Icons.workspace_premium_rounded,
-                        label: tr
-                            ? 'Lisans / MrcRemote Pro'
-                            : 'License / MrcRemote Pro',
-                        isDark: isDark,
-                        onTap: () => showMrcUpgradeDialog(context),
-                      ),
-                      const SizedBox(height: 8),
-                      _QuickActionButton(
-                        icon: Icons.hub_outlined,
-                        label: tr ? 'Ağ & Sunucu Ayarları' : 'Network Settings',
-                        isDark: isDark,
-                        onTap: () => DesktopSettingPage.switch2page(
-                            SettingsTabKey.network),
-                      ),
-                      const SizedBox(height: 8),
-                      _QuickActionButton(
-                        icon: Icons.shield_outlined,
-                        label: tr ? 'Güvenlik / Erişim' : 'Security / Access',
-                        isDark: isDark,
-                        onTap: () => DesktopSettingPage.switch2page(
-                            SettingsTabKey.safety),
-                      ),
-                      const SizedBox(height: 12),
-                      Divider(height: 1, color: cardBorder),
-                      const SizedBox(height: 6),
-                      statusWidget,
-                    ],
+                  const SizedBox(height: 12),
+
+                  _ProActionRow(
+                    icon: Icons.copy_rounded,
+                    label: tr ? 'Kimliği Kopyala' : 'Copy Device ID',
+                    isDark: isDark,
+                    onTap: () {
+                      Clipboard.setData(
+                          ClipboardData(text: model.serverId.text));
+                      showToast(translate('Copied'));
+                    },
                   ),
-                ),
+                  const SizedBox(height: 8),
+                  _ProActionRow(
+                    icon: Icons.workspace_premium_outlined,
+                    label: tr
+                        ? 'Lisans / MrcRemote Pro'
+                        : 'License / MrcRemote Pro',
+                    isDark: isDark,
+                    onTap: () => showMrcUpgradeDialog(context),
+                  ),
+                  const SizedBox(height: 8),
+                  _ProActionRow(
+                    icon: Icons.language_rounded,
+                    label: tr ? 'Ağ & Sunucu Ayarları' : 'Network Settings',
+                    isDark: isDark,
+                    onTap: () => DesktopSettingPage.switch2page(
+                        SettingsTabKey.network),
+                  ),
+                  const SizedBox(height: 8),
+                  _ProActionRow(
+                    icon: Icons.shield_outlined,
+                    label: tr ? 'Güvenlik / Erişim' : 'Security / Access',
+                    isDark: isDark,
+                    onTap: () =>
+                        DesktopSettingPage.switch2page(SettingsTabKey.safety),
+                  ),
+                ],
               ),
-            ],
+            ),
           );
         },
       ),
@@ -658,13 +671,13 @@ class MrcBentoMiddleRow extends StatelessWidget {
   }
 }
 
-class _QuickActionButton extends StatelessWidget {
+class _ProActionRow extends StatefulWidget {
   final IconData icon;
   final String label;
   final bool isDark;
   final VoidCallback onTap;
 
-  const _QuickActionButton({
+  const _ProActionRow({
     required this.icon,
     required this.label,
     required this.isDark,
@@ -672,40 +685,71 @@ class _QuickActionButton extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    final bg = isDark ? const Color(0xFF222631) : const Color(0xFFF3F5F8);
-    final border =
-        isDark ? const Color(0xFF2F3443) : const Color(0xFFE0E4EC);
-    final fg = isDark ? Colors.white : const Color(0xFF1A1D24);
+  State<_ProActionRow> createState() => _ProActionRowState();
+}
 
-    return InkWell(
-      borderRadius: BorderRadius.circular(9),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(9),
-          border: Border.all(color: border),
-        ),
-        child: Row(
-          children: [
-            Icon(icon, size: 16, color: const Color(0xFFE5484D)),
-            const SizedBox(width: 9),
-            Expanded(
-              child: Text(
-                label,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: fg,
+class _ProActionRowState extends State<_ProActionRow> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final border = _hover
+        ? const Color(0xFFE5484D).withOpacity(0.55)
+        : (widget.isDark ? const Color(0xFF282D3B) : const Color(0xFFE0E4EC));
+    final fg = widget.isDark ? Colors.white : const Color(0xFF1A1D24);
+
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(11),
+        onTap: widget.onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(11),
+            border: Border.all(color: border),
+            gradient: widget.isDark
+                ? LinearGradient(
+                    colors: [
+                      const Color(0xFF1E212B),
+                      _hover
+                          ? const Color(0xFF2C1E24)
+                          : const Color(0xFF241D24),
+                    ],
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                  )
+                : null,
+            color: widget.isDark ? null : const Color(0xFFF5F6FA),
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE5484D).withOpacity(0.14),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(widget.icon,
+                    size: 16, color: const Color(0xFFE5484D)),
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Text(
+                  widget.label,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: fg,
+                  ),
                 ),
               ),
-            ),
-            Icon(Icons.chevron_right_rounded,
-                size: 16, color: fg.withOpacity(0.4)),
-          ],
+              Icon(Icons.chevron_right_rounded,
+                  size: 17, color: fg.withOpacity(0.45)),
+            ],
+          ),
         ),
       ),
     );
