@@ -136,27 +136,14 @@ def apply_mrcremote_ui_theme(rustdesk_dir: Path, assets_dir: Path, app_name: str
               loadIcon(34),
               const SizedBox(width: 10),
               Flexible(
-                child: RichText(
+                child: Text(
+                  'MRC Remote',
                   overflow: TextOverflow.ellipsis,
-                  text: TextSpan(
-                    style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.3,
-                    ),
-                    children: [
-                      TextSpan(text: 'M', style: TextStyle(color: primaryText)),
-                      const TextSpan(text: 'R', style: TextStyle(color: Color(0xFFE5484D))),
-                      TextSpan(text: 'C', style: TextStyle(color: primaryText)),
-                      TextSpan(
-                        text: ' Remote',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: subText,
-                        ),
-                      ),
-                    ],
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.2,
+                    color: primaryText,
                   ),
                 ),
               ),
@@ -207,7 +194,7 @@ def apply_mrcremote_ui_theme(rustdesk_dir: Path, assets_dir: Path, app_name: str
             shutil.copy2(ui_widget_src, ui_widget_dst)
             print(f"[UI]      {ui_widget_dst}")
 
-    # 3. flutter/lib/desktop/pages/desktop_home_page.dart: coral-red border + MrcSidebar
+    # 3. flutter/lib/desktop/pages/desktop_home_page.dart: MrcTopBar + MrcIconRail (Screenshot 4 layout)
     home_dart = rustdesk_dir / "flutter" / "lib" / "desktop" / "pages" / "desktop_home_page.dart"
     replace_in_file(
         home_dart,
@@ -216,104 +203,123 @@ def apply_mrcremote_ui_theme(rustdesk_dir: Path, assets_dir: Path, app_name: str
              "import '../widgets/button.dart';\nimport '../widgets/mrc_dashboard_widgets.dart';"),
             (r"const borderColor = Color\(0xFF2F65BA\);",
              "const borderColor = Color(0xFFE5484D);"),
-            (r"Widget buildLeftPane\(BuildContext context\) \{\s*final isIncomingOnly = bind\.isIncomingOnly\(\);",
-             "Widget buildLeftPane(BuildContext context) {\n    final isIncomingOnly = bind.isIncomingOnly();\n    if (!isIncomingOnly) return const MrcSidebar();"),
+            (r"return _buildBlock\(\s*child:\s*Row\(\s*crossAxisAlignment:\s*CrossAxisAlignment\.start,\s*children:\s*\[\s*buildLeftPane\(context\),\s*if \(!isIncomingOnly\) const VerticalDivider\(width:\s*1\),\s*if \(!isIncomingOnly\) Expanded\(child:\s*buildRightPane\(context\)\),\s*\],\s*\)\);",
+             "return _buildBlock(\n        child: isIncomingOnly\n            ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [buildLeftPane(context)])\n            : Column(\n                children: [\n                  const MrcTopBar(),\n                  Expanded(\n                    child: Row(\n                      crossAxisAlignment: CrossAxisAlignment.start,\n                      children: [\n                        const MrcIconRail(),\n                        Expanded(child: buildRightPane(context)),\n                      ],\n                    ),\n                  ),\n                ],\n              ));"),
         ],
     )
 
-    # 4. flutter/lib/desktop/pages/connection_page.dart: Full 3-tier MrcRemote Bento Dashboard + hide promo
+    # 4. flutter/lib/desktop/pages/connection_page.dart: Screenshot 4 Two-Column Pro Dashboard
     conn_dart = rustdesk_dir / "flutter" / "lib" / "desktop" / "pages" / "connection_page.dart"
     bento_build_method = """  @override
   Widget build(BuildContext context) {
     final isOutgoingOnly = bind.isOutgoingOnly();
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardBg = isDark ? const Color(0xFF1A1D24) : Colors.white;
+    final cardBg = isDark ? const Color(0xFF161820) : Colors.white;
     final cardBorder =
-        isDark ? const Color(0xFF282C38) : const Color(0xFFE4E7EE);
+        isDark ? const Color(0xFF242834) : const Color(0xFFE4E7EE);
     final titleColor = isDark ? Colors.white : const Color(0xFF14161A);
     final subColor =
         isDark ? const Color(0xFF8E96A8) : const Color(0xFF646C7C);
 
     return Padding(
       padding: const EdgeInsets.all(16.0),
-      child: Column(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Top Hero Card: Remote Connect
-          Container(
-            padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
-            decoration: BoxDecoration(
-              color: cardBg,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: cardBorder),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Container(
-                  width: 58,
-                  height: 58,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE5484D).withOpacity(isDark ? 0.14 : 0.10),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: const Icon(
-                    Icons.connected_tv_rounded,
-                    size: 30,
-                    color: Color(0xFFE5484D),
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: _buildRemoteIDTextField(context),
-                ),
-              ],
-            ),
-          ),
-
           if (!isOutgoingOnly) ...[
-            const SizedBox(height: 14),
-            MrcBentoMiddleRow(statusWidget: OnlineStatusWidget()),
+            MrcLeftInfoColumn(statusWidget: OnlineStatusWidget()),
+            const SizedBox(width: 16),
           ],
-
-          const SizedBox(height: 14),
-
-          // Bottom Card: Recent Devices / Peer Tabs
           Expanded(
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-              decoration: BoxDecoration(
-                color: cardBg,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: cardBorder),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Top Right Hero Card: Control Remote Desktop (subtle crimson ambient glow)
+                Container(
+                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
+                  decoration: BoxDecoration(
+                    color: cardBg,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: cardBorder),
+                    gradient: isDark
+                        ? const RadialGradient(
+                            center: Alignment(0.1, 0.8),
+                            radius: 1.4,
+                            colors: [
+                              Color(0xFF26181E),
+                              Color(0xFF161820),
+                            ],
+                          )
+                        : null,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Icons.history_rounded,
-                          size: 18, color: Color(0xFFE5484D)),
-                      const SizedBox(width: 8),
-                      Text(
-                        mrcText('Son Cihazlar', 'Recent Devices'),
-                        style: TextStyle(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w700,
-                          color: titleColor,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        mrcText('Yakın zamanda bağlandığınız cihazlar', 'Recently connected devices'),
-                        style: TextStyle(fontSize: 11.5, color: subColor),
+                      Row(
+                        children: [
+                          Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFE5484D)
+                                  .withOpacity(isDark ? 0.16 : 0.10),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: const Color(0xFFE5484D).withOpacity(0.3),
+                              ),
+                            ),
+                            child: const Icon(
+                              Icons.connected_tv_rounded,
+                              size: 24,
+                              color: Color(0xFFE5484D),
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: _buildRemoteIDTextField(context),
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
-                  Expanded(child: PeerTabPage()),
-                ],
-              ),
+                ),
+
+                const SizedBox(height: 16),
+
+                // Bottom Right Card: Recent Devices / Peer Tabs
+                Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(18, 16, 18, 10),
+                    decoration: BoxDecoration(
+                      color: cardBg,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: cardBorder),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          mrcText('Son Cihazlar', 'Recent Devices'),
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: titleColor,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          mrcText(
+                              'Yakın zamanda bağlandığınız cihazlar',
+                              'Recently connected devices'),
+                          style: TextStyle(fontSize: 11.5, color: subColor),
+                        ),
+                        const SizedBox(height: 10),
+                        Expanded(child: PeerTabPage()),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -380,13 +386,23 @@ def apply_mrcremote_ui_theme(rustdesk_dir: Path, assets_dir: Path, app_name: str
     replace_in_file(
         setting_dart,
         [
-            # Remove Printer (Yazıcı) tab from Settings completely
+            # Remove Account (Hesap) & Printer (Yazıcı) tabs from Settings completely
+            (r"if \(!bind\.isDisableAccount\(\)\)\s*SettingsTabKey\.account,",
+             "// Account tab hidden for MrcRemote"),
             (r"if \(isWindows &&\s*!bind\.isDisableSettings\(\) &&\s*bind\.mainGetBuildinOption\(key:\s*kOptionHideRemotePrinterSetting\) != 'Y'\)\s*SettingsTabKey\.printer,",
              "// Printer tab hidden for MrcRemote"),
+            # Replace Network icon in Settings with modern globe icon
+            (r"Icons\.link_outlined,\s*Icons\.link",
+             "Icons.language_rounded, Icons.language_rounded"),
+            (r"Icons\.enhanced_encryption_outlined,\s*Icons\.enhanced_encryption",
+             "Icons.shield_outlined, Icons.shield_rounded"),
+            # Modernize Settings cards with sleek rounded borders matching MrcRemote Pro Dashboard
+            (r"color:\s*Theme\.of\(context\)\.cardColor,\s*borderRadius:\s*BorderRadius\.circular\(6\)",
+             "color: Theme.of(context).cardColor, borderRadius: BorderRadius.circular(14), border: Border.all(color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF242834) : const Color(0xFFE4E7EE))"),
             # Remove rustdesk.com Privacy Statement & Website links from About page
-            (r"InkWell\(\s*onTap:\s*\(\)\s*\{\s*launchUrlString\('https://rustdesk\.com/privacy\.html'\);\s*\},.*?marginSymmetric\(vertical:\s*4\.0\}\),",
+            (r"InkWell\(\s*onTap:\s*\(\)\s*\{\s*launchUrlString\('https://rustdesk\.com/privacy\.html'\);\s*\},.*?marginSymmetric\(vertical:\s*4\.0\)\),",
              "const SizedBox.shrink(),"),
-            (r"InkWell\(\s*onTap:\s*\(\)\s*\{\s*launchUrlString\('https://rustdesk\.com'\);\s*\},.*?marginSymmetric\(vertical:\s*4\.0\}\),",
+            (r"InkWell\(\s*onTap:\s*\(\)\s*\{\s*launchUrlString\('https://rustdesk\.com'\);\s*\},.*?marginSymmetric\(vertical:\s*4\.0\)\),",
              "const SizedBox.shrink(),"),
             # Replace blue About box (#2c8cff) with dark anthracite + coral-red bordered card
             (r"decoration:\s*const BoxDecoration\(color:\s*Color\(0xFF2c8cff\)\),",
