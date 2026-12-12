@@ -24,7 +24,7 @@ def replace_in_file(path: Path, patterns: list[tuple[str, str]]) -> bool:
     original = path.read_text(encoding="utf-8", errors="ignore")
     updated = original
     for pattern, repl in patterns:
-        updated = re.sub(pattern, lambda _m, r=repl: r, updated)
+        updated = re.sub(pattern, lambda _m, r=repl: r, updated, flags=re.DOTALL)
     if updated != original:
         path.write_text(updated, encoding="utf-8")
         print(f"[UPDATED] {path}")
@@ -110,7 +110,7 @@ def rebrand_flutter_ui_strings(rustdesk_dir: Path, app_name: str) -> None:
     print(f"[DART]    Updated user-facing strings in {count} Flutter UI files")
 
 
-def apply_mrcremote_ui_theme(rustdesk_dir: Path, app_name: str) -> None:
+def apply_mrcremote_ui_theme(rustdesk_dir: Path, assets_dir: Path, app_name: str, company: str = "MRC Software") -> None:
     """Apply MrcRemote Dark Anthracite + Coral-Red (#E5484D) theme and clean brand header."""
     # 1. flutter/lib/common.dart: palette, dark default theme, and custom brand header
     common_dart = rustdesk_dir / "flutter" / "lib" / "common.dart"
@@ -199,25 +199,157 @@ def apply_mrcremote_ui_theme(rustdesk_dir: Path, app_name: str) -> None:
         ],
     )
 
-    # 2. flutter/lib/desktop/pages/desktop_home_page.dart: coral-red border + spacious sidebar
+    # 2. Copy custom MrcRemote Bento Dashboard widgets
+    ui_widget_src = assets_dir.parent / "ui" / "mrc_dashboard_widgets.dart"
+    ui_widget_dst = rustdesk_dir / "flutter" / "lib" / "desktop" / "widgets" / "mrc_dashboard_widgets.dart"
+    if ui_widget_src.is_file() and ui_widget_dst.parent.is_dir():
+        shutil.copy2(ui_widget_src, ui_widget_dst)
+        print(f"[UI]      {ui_widget_dst}")
+
+    # 3. flutter/lib/desktop/pages/desktop_home_page.dart: coral-red border + MrcSidebar
     home_dart = rustdesk_dir / "flutter" / "lib" / "desktop" / "pages" / "desktop_home_page.dart"
     replace_in_file(
         home_dart,
         [
+            (r"import '\.\./widgets/button\.dart';",
+             "import '../widgets/button.dart';\nimport '../widgets/mrc_dashboard_widgets.dart';"),
             (r"const borderColor = Color\(0xFF2F65BA\);",
              "const borderColor = Color(0xFFE5484D);"),
-            (r"width: isIncomingOnly \? 280\.0 : 200\.0,",
-             "width: isIncomingOnly ? 280.0 : 236.0,"),
+            (r"Widget buildLeftPane\(BuildContext context\) \{\s*final isIncomingOnly = bind\.isIncomingOnly\(\);",
+             "Widget buildLeftPane(BuildContext context) {\n    final isIncomingOnly = bind.isIncomingOnly();\n    if (!isIncomingOnly) return const MrcSidebar();"),
         ],
     )
 
-    # 3. flutter/lib/desktop/pages/connection_page.dart: hide RustDesk pricing promo link
+    # 4. flutter/lib/desktop/pages/connection_page.dart: Full 3-tier MrcRemote Bento Dashboard + hide promo
     conn_dart = rustdesk_dir / "flutter" / "lib" / "desktop" / "pages" / "connection_page.dart"
+    bento_build_method = """  @override
+  Widget build(BuildContext context) {
+    final isOutgoingOnly = bind.isOutgoingOnly();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardBg = isDark ? const Color(0xFF1A1D24) : Colors.white;
+    final cardBorder =
+        isDark ? const Color(0xFF282C38) : const Color(0xFFE4E7EE);
+    final titleColor = isDark ? Colors.white : const Color(0xFF14161A);
+    final subColor =
+        isDark ? const Color(0xFF8E96A8) : const Color(0xFF646C7C);
+
+    return Padding(
+      padding: const EdgeInsets.all(16.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Top Hero Card: Remote Connect
+          Container(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
+            decoration: BoxDecoration(
+              color: cardBg,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: cardBorder),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Container(
+                  width: 58,
+                  height: 58,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE5484D).withOpacity(isDark ? 0.14 : 0.10),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const Icon(
+                    Icons.connected_tv_rounded,
+                    size: 30,
+                    color: Color(0xFFE5484D),
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: _buildRemoteIDTextField(context),
+                ),
+              ],
+            ),
+          ),
+
+          if (!isOutgoingOnly) ...[
+            const SizedBox(height: 14),
+            MrcBentoMiddleRow(statusWidget: OnlineStatusWidget()),
+          ],
+
+          const SizedBox(height: 14),
+
+          // Bottom Card: Recent Devices / Peer Tabs
+          Expanded(
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+              decoration: BoxDecoration(
+                color: cardBg,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: cardBorder),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.history_rounded,
+                          size: 18, color: Color(0xFFE5484D)),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Son Cihazlar',
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w700,
+                          color: titleColor,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Yakın zamanda bağlandığınız cihazlar',
+                        style: TextStyle(fontSize: 11.5, color: subColor),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Expanded(child: PeerTabPage()),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }"""
+
     replace_in_file(
         conn_dart,
         [
+            (r"import '\.\./\.\./desktop/widgets/material_mod_popup_menu\.dart' as mod_menu;",
+             "import '../../desktop/widgets/material_mod_popup_menu.dart' as mod_menu;\nimport '../widgets/mrc_dashboard_widgets.dart';"),
             (r"if \(!isIncomingOnly\) setupServerWidget\(\),",
              "// setupServerWidget hidden for MrcRemote"),
+            (r"  @override\s*Widget build\(BuildContext context\) \{\s*final isOutgoingOnly = bind\.isOutgoingOnly\(\);\s*return Column\(.*?OnlineStatusWidget\(\)\s*\],\s*\);\s*\}",
+             bento_build_method),
+        ],
+    )
+
+    # 4. flutter/lib/desktop/pages/desktop_setting_page.dart: About box -> MRC Software branding
+    setting_dart = rustdesk_dir / "flutter" / "lib" / "desktop" / "pages" / "desktop_setting_page.dart"
+    replace_in_file(
+        setting_dart,
+        [
+            # Remove rustdesk.com Privacy Statement & Website links from About page
+            (r"InkWell\(\s*onTap:\s*\(\)\s*\{\s*launchUrlString\('https://rustdesk\.com/privacy\.html'\);\s*\},.*?marginSymmetric\(vertical:\s*4\.0\)\),",
+             "const SizedBox.shrink(),"),
+            (r"InkWell\(\s*onTap:\s*\(\)\s*\{\s*launchUrlString\('https://rustdesk\.com'\);\s*\},.*?marginSymmetric\(vertical:\s*4\.0\)\),",
+             "const SizedBox.shrink(),"),
+            # Replace blue About box (#2c8cff) with dark anthracite + coral-red bordered card
+            (r"decoration:\s*const BoxDecoration\(color:\s*Color\(0xFF2c8cff\)\),",
+             "decoration: BoxDecoration(color: const Color(0xFF1C1E24), borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFE5484D), width: 1.5)),"),
+            # Replace Purslane Tech Pte. Ltd. copyright and default slogan
+            (r"Purslane Tech Pte\. Ltd\.",
+             f"{company}"),
+            (r"translate\('Slogan_tip'\)",
+             f"'{company} — Dijital Çözümler & Yazılım'"),
         ],
     )
 
@@ -274,8 +406,8 @@ def rebrand(
     rebrand_lang_files(rustdesk_dir, app_name)
     rebrand_flutter_ui_strings(rustdesk_dir, app_name)
 
-    # 4. MrcRemote UI theme overhaul (Dark Anthracite + Coral-Red + brand header)
-    apply_mrcremote_ui_theme(rustdesk_dir, app_name)
+    # 4. MrcRemote UI theme overhaul (Dark Anthracite + Coral-Red + Bento Dashboard + About)
+    apply_mrcremote_ui_theme(rustdesk_dir, assets_dir, app_name, company)
 
     # 5. Windows Runner.rc metadata (File Properties -> Details)
     # Note: upstream Runner.rc already appends `"\0"` after each quoted value.
@@ -351,7 +483,7 @@ def main() -> None:
     parser.add_argument("--rustdesk-dir", required=True, help="Path to cloned rustdesk/rustdesk repo")
     parser.add_argument("--assets-dir", required=True, help="Path to MrcRemote assets folder")
     parser.add_argument("--app-name", default=os.environ.get("APP_NAME", "MrcRemote"))
-    parser.add_argument("--company", default=os.environ.get("COMPANY_NAME", "MrcRemote"))
+    parser.add_argument("--company", default=os.environ.get("COMPANY_NAME", "MRC Software"))
     parser.add_argument("--rendezvous-server", default=os.environ.get("RENDEZVOUS_SERVER", ""))
     parser.add_argument("--rs-pub-key", default=os.environ.get("RS_PUB_KEY", ""))
     args = parser.parse_args()
