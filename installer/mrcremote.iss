@@ -1,7 +1,7 @@
 ; MrcRemote Windows Installer Script (Inno Setup)
 #define MyAppName "MrcRemote"
 #define MyAppVersion "1.0.0"
-#define MyAppPublisher "MrcRemote"
+#define MyAppPublisher "MRC Software"
 #define MyAppExeName "MrcRemote.exe"
 
 [Setup]
