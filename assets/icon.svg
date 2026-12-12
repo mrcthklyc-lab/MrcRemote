@@ -1,0 +1,18 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- Matte dark anthracite rounded-square badge -->
+  <rect x="8" y="8" width="240" height="240" rx="54" fill="#181A1F"/>
+
+  <!-- Minimalist light-slate monitor frame -->
+  <rect x="40" y="54" width="176" height="118" rx="14" fill="#181A1F" stroke="#E2E6EC" stroke-width="10"/>
+  <!-- Monitor stand neck & base -->
+  <path d="M110 172 L146 172 L154 196 L102 196 Z" fill="#E2E6EC"/>
+  <rect x="86" y="194" width="84" height="8" rx="4" fill="#E2E6EC"/>
+
+  <!-- Interlocking MRC monogram inside screen -->
+  <!-- M (crisp matte white) -->
+  <path d="M62 142 L62 84 L92 108 L110 94 L110 112 L92 126 L75 113 L75 134 Z" fill="#FFFFFF"/>
+  <!-- R (coral-red #E5484D) -->
+  <path d="M100 84 L132 84 C146 84 154 92 154 104 C154 114 147 121 137 123 L156 142 L139 142 L113 116 L130 116 C137 116 141 111 141 104 C141 98 137 94 130 94 L110 94 Z" fill="#E5484D"/>
+  <!-- C (crisp matte white) -->
+  <path d="M194 98 C189 90 180 85 170 85 C154 85 142 97 142 113 C142 129 154 141 170 141 C180 141 189 136 194 128 L183 121 C180 126 175 129 170 129 C160 129 154 122 154 113 C154 104 160 97 170 97 C175 97 180 100 183 105 Z" fill="#FFFFFF"/>
+</svg>
