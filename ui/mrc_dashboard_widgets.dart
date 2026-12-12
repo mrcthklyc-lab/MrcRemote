@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common.dart';
@@ -8,6 +10,8 @@ import 'package:flutter_hbb/models/server_model.dart';
 import 'package:flutter_hbb/models/state_model.dart';
 import 'package:get/get.dart';
 import 'package:provider/provider.dart';
+
+const String _kMrcSavedDevicesKey = 'mrc-saved-devices';
 
 /// Top header bar matching MrcRemote's sleek Pro Dashboard design.
 class MrcTopBar extends StatelessWidget {
@@ -33,7 +37,6 @@ class MrcTopBar extends StatelessWidget {
       ),
       child: Row(
         children: [
-          // Brand Icon + Uniform-color "MRC Remote" title (no red R)
           ClipRRect(
             borderRadius: BorderRadius.circular(7),
             child: Image.asset(
@@ -56,9 +59,10 @@ class MrcTopBar extends StatelessWidget {
           ),
           const Spacer(),
 
-          // License Status Pill
+          // Membership / Pro Pill
           Obx(() {
             final isPro = MrcLicenseManager.proVersionRx.value || lic.isPro;
+            final email = MrcLicenseManager.accountEmailRx.value;
             return InkWell(
               borderRadius: BorderRadius.circular(20),
               onTap: () => showMrcUpgradeDialog(context),
@@ -92,7 +96,9 @@ class MrcTopBar extends StatelessWidget {
                     Text(
                       isPro
                           ? 'MrcRemote Pro'
-                          : (tr ? 'Ücretsiz (15 dk)' : 'Free Trial (15m)'),
+                          : (email.isNotEmpty
+                              ? email
+                              : (tr ? 'Ücretsiz (15 dk)' : 'Free Trial (15m)')),
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -102,7 +108,7 @@ class MrcTopBar extends StatelessWidget {
                     if (!isPro) ...[
                       const SizedBox(width: 8),
                       Text(
-                        tr ? 'Lisansa Yükselt →' : 'Upgrade →',
+                        tr ? 'Pro Üyelik →' : 'Go Pro →',
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
@@ -157,7 +163,6 @@ class MrcTopBar extends StatelessWidget {
           }),
           const SizedBox(width: 8),
 
-          // Quick Settings Icon
           IconButton(
             tooltip: tr ? 'Ayarlar' : 'Settings',
             icon: Icon(Icons.settings_outlined, size: 19, color: sub),
@@ -170,7 +175,7 @@ class MrcTopBar extends StatelessWidget {
   }
 }
 
-/// Narrow 80px left navigation icon rail (Screenshot 4 layout).
+/// Narrow 84px left navigation icon rail (clean footer without clipping).
 class MrcIconRail extends StatelessWidget {
   const MrcIconRail({Key? key}) : super(key: key);
 
@@ -181,7 +186,6 @@ class MrcIconRail extends StatelessWidget {
     final border =
         isDark ? const Color(0xFF232732) : const Color(0xFFE4E7EE);
     final fg = isDark ? Colors.white : const Color(0xFF14161A);
-    final sub = isDark ? const Color(0xFF8E96A8) : const Color(0xFF646C7C);
     final tr = mrcIsTr();
 
     return Container(
@@ -233,7 +237,7 @@ class MrcIconRail extends StatelessWidget {
 
           // Compact Theme + Language Switcher
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
             child: Column(
               children: [
                 InkWell(
@@ -304,22 +308,6 @@ class MrcIconRail extends StatelessWidget {
                   ),
                 ),
               ],
-            ),
-          ),
-          const SizedBox(height: 10),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(6, 0, 6, 10),
-            child: Text(
-              tr
-                  ? 'Bir MRC Software\nteknolojisi'
-                  : 'An MRC Software\ntechnology',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 9,
-                height: 1.25,
-                color: sub.withOpacity(0.8),
-                fontWeight: FontWeight.w500,
-              ),
             ),
           ),
         ],
@@ -403,7 +391,7 @@ class _RailNavItemState extends State<_RailNavItem> {
   }
 }
 
-/// Unified Left Info & Quick Actions Column (Screenshot 4 layout).
+/// Unified Left Info & Quick Actions Column with Service Status cleanly pinned at the VERY BOTTOM.
 class MrcLeftInfoColumn extends StatelessWidget {
   final Widget statusWidget;
 
@@ -429,244 +417,584 @@ class MrcLeftInfoColumn extends StatelessWidget {
         builder: (context, model, _) {
           return Container(
             width: 328,
-            padding: const EdgeInsets.all(18),
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
             decoration: BoxDecoration(
               color: cardBg,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: cardBorder),
             ),
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Section 1: Your Desktop
-                  Row(
-                    children: [
-                      const Icon(Icons.desktop_windows_rounded,
-                          size: 17, color: Color(0xFFE5484D)),
-                      const SizedBox(width: 8),
-                      Text(
-                        tr ? 'Sizin Masaüstünüz' : 'Your Desktop',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: titleColor,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    tr
-                        ? 'Bu ID ve belirlediğiniz parola ile cihazınıza erişilebilir.'
-                        : 'Your desktop can be accessed with this ID and password.',
-                    style: TextStyle(fontSize: 11.5, color: subColor),
-                  ),
-                  const SizedBox(height: 14),
-
-                  // ID Box
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 12),
-                    decoration: BoxDecoration(
-                      color: innerBg,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: cardBorder),
-                    ),
-                    child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(tr ? 'Kimlik (ID)' : 'Device ID',
-                                  style: TextStyle(
-                                      fontSize: 11, color: subColor)),
-                              const SizedBox(height: 4),
-                              SelectableText(
-                                model.serverId.text,
-                                style: TextStyle(
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 1.0,
-                                  color: titleColor,
-                                ),
+                        // Section 1: Your Desktop
+                        Row(
+                          children: [
+                            const Icon(Icons.desktop_windows_rounded,
+                                size: 17, color: Color(0xFFE5484D)),
+                            const SizedBox(width: 8),
+                            Text(
+                              tr ? 'Sizin Masaüstünüz' : 'Your Desktop',
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: titleColor,
                               ),
-                            ],
-                          ),
-                        ),
-                        Container(
-                          decoration: BoxDecoration(
-                            color: isDark
-                                ? const Color(0xFF252936)
-                                : const Color(0xFFE5E9F0),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: IconButton(
-                            tooltip: tr ? 'Kimliği Kopyala' : 'Copy ID',
-                            icon: Icon(Icons.copy_rounded,
-                                size: 17, color: titleColor.withOpacity(0.85)),
-                            onPressed: () {
-                              Clipboard.setData(
-                                  ClipboardData(text: model.serverId.text));
-                              showToast(translate('Copied'));
-                            },
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-
-                  // Permanent Password Box
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 11),
-                    decoration: BoxDecoration(
-                      color: innerBg,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: cardBorder),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                  tr ? 'Erişim Parolası' : 'Access Password',
-                                  style: TextStyle(
-                                      fontSize: 11, color: subColor)),
-                              const SizedBox(height: 3),
-                              Text(
-                                model.verificationMethod ==
-                                        'use-permanent-password'
-                                    ? (tr
-                                        ? '•••••••• (Aktif)'
-                                        : '•••••••• (Active)')
-                                    : (tr
-                                        ? 'Kendi parolanızı belirleyin'
-                                        : 'Set your own password'),
-                                style: TextStyle(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: titleColor,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFE5484D),
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 11, vertical: 9),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(9),
                             ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          tr
+                              ? 'Bu ID ve belirlediğiniz parola ile cihazınıza erişilebilir.'
+                              : 'Your desktop can be accessed with this ID and password.',
+                          style: TextStyle(fontSize: 11.5, color: subColor),
+                        ),
+                        const SizedBox(height: 14),
+
+                        // ID Box
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 12),
+                          decoration: BoxDecoration(
+                            color: innerBg,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: cardBorder),
                           ),
-                          icon:
-                              const Icon(Icons.lock_outline_rounded, size: 14),
-                          label: Text(
-                            tr ? 'Parola Belirle' : 'Set Password',
-                            style: const TextStyle(
-                                fontSize: 11.5, fontWeight: FontWeight.w700),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(tr ? 'Kimlik (ID)' : 'Device ID',
+                                        style: TextStyle(
+                                            fontSize: 11, color: subColor)),
+                                    const SizedBox(height: 4),
+                                    SelectableText(
+                                      model.serverId.text,
+                                      style: TextStyle(
+                                        fontSize: 22,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: 1.0,
+                                        color: titleColor,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Container(
+                                decoration: BoxDecoration(
+                                  color: isDark
+                                      ? const Color(0xFF252936)
+                                      : const Color(0xFFE5E9F0),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: IconButton(
+                                  tooltip: tr ? 'Kimliği Kopyala' : 'Copy ID',
+                                  icon: Icon(Icons.copy_rounded,
+                                      size: 17,
+                                      color: titleColor.withOpacity(0.85)),
+                                  onPressed: () {
+                                    Clipboard.setData(ClipboardData(
+                                        text: model.serverId.text));
+                                    showToast(translate('Copied'));
+                                  },
+                                ),
+                              ),
+                            ],
                           ),
-                          onPressed: () => _showMrcSetPasswordDialog(context),
+                        ),
+                        const SizedBox(height: 10),
+
+                        // Permanent Password Box
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 11),
+                          decoration: BoxDecoration(
+                            color: innerBg,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: cardBorder),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                        tr
+                                            ? 'Erişim Parolası'
+                                            : 'Access Password',
+                                        style: TextStyle(
+                                            fontSize: 11, color: subColor)),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      model.verificationMethod ==
+                                              'use-permanent-password'
+                                          ? (tr
+                                              ? '•••••••• (Aktif)'
+                                              : '•••••••• (Active)')
+                                          : (tr
+                                              ? 'Kendi parolanızı belirleyin'
+                                              : 'Set your own password'),
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: titleColor,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              ElevatedButton.icon(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xFFE5484D),
+                                  foregroundColor: Colors.white,
+                                  elevation: 0,
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 11, vertical: 9),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(9),
+                                  ),
+                                ),
+                                icon: const Icon(Icons.lock_outline_rounded,
+                                    size: 14),
+                                label: Text(
+                                  tr ? 'Parola Belirle' : 'Set Password',
+                                  style: const TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700),
+                                ),
+                                onPressed: () =>
+                                    _showMrcSetPasswordDialog(context),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        const SizedBox(height: 18),
+                        Divider(height: 1, color: cardBorder),
+                        const SizedBox(height: 16),
+
+                        // Section 2: Quick Actions
+                        Row(
+                          children: [
+                            const Icon(Icons.bolt_rounded,
+                                size: 18, color: Color(0xFFE5484D)),
+                            const SizedBox(width: 6),
+                            Text(
+                              tr ? 'Hızlı İşlemler' : 'Quick Actions',
+                              style: TextStyle(
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w700,
+                                color: titleColor,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          tr
+                              ? 'Sık kullanılan işlemlere tek tıkla erişin.'
+                              : 'One-click access to everyday tools.',
+                          style: TextStyle(fontSize: 11.5, color: subColor),
+                        ),
+                        const SizedBox(height: 12),
+
+                        _ProActionRow(
+                          icon: Icons.share_outlined,
+                          label: tr
+                              ? 'Destek Daveti Kopyala'
+                              : 'Copy Support Invite',
+                          isDark: isDark,
+                          onTap: () {
+                            final msg = tr
+                                ? 'MrcRemote Uzak Destek — Bağlantı ID: ${model.serverId.text}'
+                                : 'MrcRemote Support — Device ID: ${model.serverId.text}';
+                            Clipboard.setData(ClipboardData(text: msg));
+                            showToast(tr
+                                ? 'Destek daveti kopyalandı'
+                                : 'Support invite copied');
+                          },
+                        ),
+                        const SizedBox(height: 8),
+                        _ProActionRow(
+                          icon: Icons.workspace_premium_outlined,
+                          label: tr
+                              ? 'Üyelik / MrcRemote Pro'
+                              : 'Membership / MrcRemote Pro',
+                          isDark: isDark,
+                          onTap: () => showMrcUpgradeDialog(context),
+                        ),
+                        const SizedBox(height: 8),
+                        _ProActionRow(
+                          icon: Icons.language_rounded,
+                          label: tr
+                              ? 'Ağ & Sunucu Ayarları'
+                              : 'Network Settings',
+                          isDark: isDark,
+                          onTap: () => DesktopSettingPage.switch2page(
+                              SettingsTabKey.network),
+                        ),
+                        const SizedBox(height: 8),
+                        _ProActionRow(
+                          icon: Icons.shield_outlined,
+                          label: tr ? 'Güvenlik / Erişim' : 'Security / Access',
+                          isDark: isDark,
+                          onTap: () => DesktopSettingPage.switch2page(
+                              SettingsTabKey.safety),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 12),
+                ),
 
-                  // Green Connection Status Banner
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF22C55E)
-                          .withOpacity(isDark ? 0.12 : 0.10),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: const Color(0xFF22C55E).withOpacity(0.32),
+                // Pinned Bottom Footer: Service Status + MRC Software Signature (never clipped!)
+                const SizedBox(height: 12),
+                Divider(height: 1, color: cardBorder),
+                const SizedBox(height: 10),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: innerBg,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: cardBorder),
+                  ),
+                  child: statusWidget,
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      tr
+                          ? 'Bir MRC Software teknolojisi'
+                          : 'An MRC Software technology',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                        color: subColor,
                       ),
                     ),
-                    child: statusWidget,
-                  ),
-
-                  const SizedBox(height: 18),
-                  Divider(height: 1, color: cardBorder),
-                  const SizedBox(height: 16),
-
-                  // Section 2: Quick Actions
-                  Row(
-                    children: [
-                      const Icon(Icons.bolt_rounded,
-                          size: 18, color: Color(0xFFE5484D)),
-                      const SizedBox(width: 6),
-                      Text(
-                        tr ? 'Hızlı İşlemler' : 'Quick Actions',
-                        style: TextStyle(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w700,
-                          color: titleColor,
-                        ),
+                    Text(
+                      'v1.5',
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: subColor.withOpacity(0.65),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    tr
-                        ? 'Sık kullanılan işlemlere tek tıkla erişin.'
-                        : 'One-click access to everyday tools.',
-                    style: TextStyle(fontSize: 11.5, color: subColor),
-                  ),
-                  const SizedBox(height: 12),
-
-                  _ProActionRow(
-                    icon: Icons.copy_rounded,
-                    label: tr ? 'Kimliği Kopyala' : 'Copy Device ID',
-                    isDark: isDark,
-                    onTap: () {
-                      Clipboard.setData(
-                          ClipboardData(text: model.serverId.text));
-                      showToast(translate('Copied'));
-                    },
-                  ),
-                  const SizedBox(height: 8),
-                  _ProActionRow(
-                    icon: Icons.workspace_premium_outlined,
-                    label: tr
-                        ? 'Lisans / MrcRemote Pro'
-                        : 'License / MrcRemote Pro',
-                    isDark: isDark,
-                    onTap: () => showMrcUpgradeDialog(context),
-                  ),
-                  const SizedBox(height: 8),
-                  _ProActionRow(
-                    icon: Icons.language_rounded,
-                    label: tr ? 'Ağ & Sunucu Ayarları' : 'Network Settings',
-                    isDark: isDark,
-                    onTap: () => DesktopSettingPage.switch2page(
-                        SettingsTabKey.network),
-                  ),
-                  const SizedBox(height: 8),
-                  _ProActionRow(
-                    icon: Icons.shield_outlined,
-                    label: tr ? 'Güvenlik / Erişim' : 'Security / Access',
-                    isDark: isDark,
-                    onTap: () =>
-                        DesktopSettingPage.switch2page(SettingsTabKey.safety),
-                  ),
-                ],
-              ),
+                    ),
+                  ],
+                ),
+              ],
             ),
           );
         },
       ),
+    );
+  }
+}
+
+/// Live System & Connection Telemetry Strip (Hostname, Local IP, Encryption, Plan).
+class MrcTelemetryStrip extends StatefulWidget {
+  const MrcTelemetryStrip({Key? key}) : super(key: key);
+
+  @override
+  State<MrcTelemetryStrip> createState() => _MrcTelemetryStripState();
+}
+
+class _MrcTelemetryStripState extends State<MrcTelemetryStrip> {
+  String _localIp = '...';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadIp();
+  }
+
+  Future<void> _loadIp() async {
+    try {
+      final ifaces = await NetworkInterface.list(
+          type: InternetAddressType.IPv4, includeLoopback: false);
+      for (final iface in ifaces) {
+        for (final addr in iface.addresses) {
+          if (!addr.isLoopback && !addr.address.startsWith('169.254.')) {
+            if (mounted) {
+              setState(() => _localIp = addr.address);
+            }
+            return;
+          }
+        }
+      }
+      if (mounted) setState(() => _localIp = '127.0.0.1');
+    } catch (_) {
+      if (mounted) setState(() => _localIp = 'LAN');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardBg = isDark ? const Color(0xFF161820) : Colors.white;
+    final border =
+        isDark ? const Color(0xFF242834) : const Color(0xFFE4E7EE);
+    final fg = isDark ? Colors.white : const Color(0xFF14161A);
+    final sub = isDark ? const Color(0xFF8E96A8) : const Color(0xFF646C7C);
+    final tr = mrcIsTr();
+    final hostname = Platform.localHostname;
+
+    Widget tile(IconData icon, String label, String value, {Color? accent}) {
+      return Expanded(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: cardBg,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: border),
+          ),
+          child: Row(
+            children: [
+              Icon(icon, size: 17, color: accent ?? const Color(0xFFE5484D)),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 10.5, color: sub)),
+                    const SizedBox(height: 1),
+                    Text(value,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: fg)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Row(
+      children: [
+        tile(Icons.computer_rounded, tr ? 'Bu Bilgisayar' : 'This PC',
+            hostname),
+        const SizedBox(width: 10),
+        tile(Icons.lan_outlined, tr ? 'Yerel IP' : 'Local IP', _localIp),
+        const SizedBox(width: 10),
+        tile(
+          Icons.verified_user_outlined,
+          tr ? 'Bağlantı Güvenliği' : 'Security',
+          tr ? 'Uçtan Uca Şifreli' : 'E2E Encrypted',
+          accent: const Color(0xFF22C55E),
+        ),
+      ],
+    );
+  }
+}
+
+/// Quick Saved Computers / Bookmarks strip so users can save labeled PCs and connect in 1 click.
+class MrcSavedDevicesBar extends StatefulWidget {
+  const MrcSavedDevicesBar({Key? key}) : super(key: key);
+
+  @override
+  State<MrcSavedDevicesBar> createState() => _MrcSavedDevicesBarState();
+}
+
+class _MrcSavedDevicesBarState extends State<MrcSavedDevicesBar> {
+  List<Map<String, String>> _devices = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDevices();
+  }
+
+  void _loadDevices() {
+    try {
+      final raw = bind.mainGetLocalOption(key: _kMrcSavedDevicesKey);
+      if (raw.isNotEmpty) {
+        final decoded = jsonDecode(raw) as List<dynamic>;
+        _devices = decoded
+            .map((e) => Map<String, String>.from(e as Map))
+            .toList();
+      }
+    } catch (_) {
+      _devices = [];
+    }
+  }
+
+  Future<void> _saveDevices() async {
+    await bind.mainSetLocalOption(
+        key: _kMrcSavedDevicesKey, value: jsonEncode(_devices));
+  }
+
+  Future<void> _addDeviceDialog() async {
+    final nameCtrl = TextEditingController();
+    final idCtrl = TextEditingController();
+    final tr = mrcIsTr();
+
+    await showDialog(
+      context: context,
+      builder: (ctx) {
+        final isDark = Theme.of(ctx).brightness == Brightness.dark;
+        final bg = isDark ? const Color(0xFF1A1D24) : Colors.white;
+        final fg = isDark ? Colors.white : const Color(0xFF14161A);
+        return AlertDialog(
+          backgroundColor: bg,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          title: Text(
+            tr ? 'Cihaz Kaydet' : 'Save Device',
+            style: TextStyle(
+                fontSize: 16, fontWeight: FontWeight.w700, color: fg),
+          ),
+          content: SizedBox(
+            width: 320,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: nameCtrl,
+                  decoration: InputDecoration(
+                    labelText: tr
+                        ? 'Cihaz Etiketi (ör. Ofis PC)'
+                        : 'Device Label (e.g. Office PC)',
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10)),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: idCtrl,
+                  decoration: InputDecoration(
+                    labelText: tr ? 'Uzak Cihaz ID' : 'Remote Device ID',
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: Text(tr ? 'İptal' : 'Cancel'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFE5484D),
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () async {
+                final name = nameCtrl.text.trim();
+                final id = idCtrl.text.replaceAll(' ', '').trim();
+                if (name.isEmpty || id.length < 6) return;
+                setState(() {
+                  _devices.add({'name': name, 'id': id});
+                });
+                await _saveDevices();
+                if (ctx.mounted) Navigator.of(ctx).pop();
+              },
+              child: Text(tr ? 'Kaydet' : 'Save'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final chipBg = isDark ? const Color(0xFF1E212B) : const Color(0xFFF3F5F8);
+    final border =
+        isDark ? const Color(0xFF2B3040) : const Color(0xFFE0E4EC);
+    final fg = isDark ? Colors.white : const Color(0xFF14161A);
+    final sub = isDark ? const Color(0xFF8E96A8) : const Color(0xFF646C7C);
+    final tr = mrcIsTr();
+
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        InkWell(
+          borderRadius: BorderRadius.circular(9),
+          onTap: _addDeviceDialog,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+            decoration: BoxDecoration(
+              color: const Color(0xFFE5484D).withOpacity(0.13),
+              borderRadius: BorderRadius.circular(9),
+              border:
+                  Border.all(color: const Color(0xFFE5484D).withOpacity(0.45)),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.add_rounded,
+                    size: 16, color: Color(0xFFE5484D)),
+                const SizedBox(width: 4),
+                Text(
+                  tr ? 'Cihaz Kaydet' : 'Save Device',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFFE5484D),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        for (int i = 0; i < _devices.length; i++)
+          InkWell(
+            borderRadius: BorderRadius.circular(9),
+            onTap: () => connect(context, _devices[i]['id'] ?? ''),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(10, 6, 6, 6),
+              decoration: BoxDecoration(
+                color: chipBg,
+                borderRadius: BorderRadius.circular(9),
+                border: Border.all(color: border),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.desktop_windows_rounded,
+                      size: 14, color: Color(0xFFE5484D)),
+                  const SizedBox(width: 6),
+                  Text(
+                    '${_devices[i]['name']} (${_devices[i]['id']})',
+                    style: TextStyle(
+                        fontSize: 12, fontWeight: FontWeight.w600, color: fg),
+                  ),
+                  const SizedBox(width: 4),
+                  InkWell(
+                    onTap: () async {
+                      setState(() => _devices.removeAt(i));
+                      await _saveDevices();
+                    },
+                    child: Icon(Icons.close_rounded, size: 14, color: sub),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -705,7 +1033,7 @@ class _ProActionRowState extends State<_ProActionRow> {
         borderRadius: BorderRadius.circular(11),
         onTap: widget.onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(11),
             border: Border.all(color: border),
