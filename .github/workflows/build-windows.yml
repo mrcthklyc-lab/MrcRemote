@@ -14,7 +14,7 @@ on:
       company_name:
         description: "Publisher / Company name"
         required: false
-        default: "MrcRemote"
+        default: "MRC Software"
 
 env:
   RUST_VERSION: "1.75"
