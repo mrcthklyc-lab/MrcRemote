@@ -284,9 +284,11 @@ def apply_mrcremote_ui_theme(rustdesk_dir: Path, assets_dir: Path, app_name: str
                   ),
                 ),
 
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
+                const MrcTelemetryStrip(),
+                const SizedBox(height: 12),
 
-                // Bottom Right Card: Recent Devices / Peer Tabs
+                // Bottom Right Card: Saved Devices + Recent Devices / Peer Tabs
                 Expanded(
                   child: Container(
                     padding: const EdgeInsets.fromLTRB(18, 16, 18, 10),
@@ -298,21 +300,34 @@ def apply_mrcremote_ui_theme(rustdesk_dir: Path, assets_dir: Path, app_name: str
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          mrcText('Son Cihazlar', 'Recent Devices'),
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            color: titleColor,
-                          ),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    mrcText('Cihazlar & Son Bağlantılar', 'Devices & Recent Sessions'),
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w700,
+                                      color: titleColor,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    mrcText(
+                                        'Kayıtlı bilgisayarlarınız ve yakın zamanda bağlandığınız cihazlar',
+                                        'Your saved computers and recently connected devices'),
+                                    style: TextStyle(fontSize: 11.5, color: subColor),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 3),
-                        Text(
-                          mrcText(
-                              'Yakın zamanda bağlandığınız cihazlar',
-                              'Recently connected devices'),
-                          style: TextStyle(fontSize: 11.5, color: subColor),
-                        ),
+                        const SizedBox(height: 10),
+                        const MrcSavedDevicesBar(),
                         const SizedBox(height: 10),
                         Expanded(child: PeerTabPage()),
                       ],
@@ -336,6 +351,54 @@ def apply_mrcremote_ui_theme(rustdesk_dir: Path, assets_dir: Path, app_name: str
              "// setupServerWidget hidden for MrcRemote"),
             (r"  @override\s*Widget build\(BuildContext context\) \{\s*final isOutgoingOnly = bind\.isOutgoingOnly\(\);\s*return Column\(.*?OnlineStatusWidget\(\)\s*\],\s*\);\s*\}",
              bento_build_method),
+        ],
+    )
+
+    # 5b. flutter/lib/common/widgets/peers_view.dart: Replace sad-face empty state with clean modern MrcRemote empty state
+    peers_view_dart = rustdesk_dir / "flutter" / "lib" / "common" / "widgets" / "peers_view.dart"
+    modern_empty_state = """                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE5484D).withOpacity(0.10),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const Icon(
+                    Icons.devices_rounded,
+                    color: Color(0xFFE5484D),
+                    size: 32,
+                  ),
+                ).paddingOnly(bottom: 12),
+                Text(
+                  mrcText(
+                    'Henüz kayıtlı oturum bulunmuyor',
+                    'No recent sessions yet',
+                  ),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: Theme.of(context).textTheme.titleLarge?.color,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  mrcText(
+                    'Yukarıdan bir cihaz ID\\'si girerek bağlanın veya sık kullandığınız bilgisayarları kaydedin.',
+                    'Enter a remote device ID above to connect, or save your frequent computers.',
+                  ),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Theme.of(context).tabBarTheme.labelColor?.withOpacity(0.75),
+                  ),
+                ),"""
+    replace_in_file(
+        peers_view_dart,
+        [
+            (r"import 'package:flutter/material\.dart';",
+             "import 'package:flutter/material.dart';\nimport 'package:flutter_hbb/desktop/widgets/mrc_license.dart';"),
+            (r"                Icon\(\s*Icons\.sentiment_very_dissatisfied_rounded,.*?color: Theme\.of\(context\)\.tabBarTheme\.labelColor,\s*\),\s*\),",
+             modern_empty_state),
         ],
     )
 
