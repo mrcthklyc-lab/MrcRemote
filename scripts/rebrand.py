@@ -199,12 +199,13 @@ def apply_mrcremote_ui_theme(rustdesk_dir: Path, assets_dir: Path, app_name: str
         ],
     )
 
-    # 2. Copy custom MrcRemote Bento Dashboard widgets
-    ui_widget_src = assets_dir.parent / "ui" / "mrc_dashboard_widgets.dart"
-    ui_widget_dst = rustdesk_dir / "flutter" / "lib" / "desktop" / "widgets" / "mrc_dashboard_widgets.dart"
-    if ui_widget_src.is_file() and ui_widget_dst.parent.is_dir():
-        shutil.copy2(ui_widget_src, ui_widget_dst)
-        print(f"[UI]      {ui_widget_dst}")
+    # 2. Copy custom MrcRemote Bento Dashboard + Licensing widgets
+    for fname in ("mrc_license.dart", "mrc_dashboard_widgets.dart"):
+        ui_widget_src = assets_dir.parent / "ui" / fname
+        ui_widget_dst = rustdesk_dir / "flutter" / "lib" / "desktop" / "widgets" / fname
+        if ui_widget_src.is_file() and ui_widget_dst.parent.is_dir():
+            shutil.copy2(ui_widget_src, ui_widget_dst)
+            print(f"[UI]      {ui_widget_dst}")
 
     # 3. flutter/lib/desktop/pages/desktop_home_page.dart: coral-red border + MrcSidebar
     home_dart = rustdesk_dir / "flutter" / "lib" / "desktop" / "pages" / "desktop_home_page.dart"
@@ -295,7 +296,7 @@ def apply_mrcremote_ui_theme(rustdesk_dir: Path, assets_dir: Path, app_name: str
                           size: 18, color: Color(0xFFE5484D)),
                       const SizedBox(width: 8),
                       Text(
-                        'Son Cihazlar',
+                        mrcText('Son Cihazlar', 'Recent Devices'),
                         style: TextStyle(
                           fontSize: 14.5,
                           fontWeight: FontWeight.w700,
@@ -304,7 +305,7 @@ def apply_mrcremote_ui_theme(rustdesk_dir: Path, assets_dir: Path, app_name: str
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        'Yakın zamanda bağlandığınız cihazlar',
+                        mrcText('Yakın zamanda bağlandığınız cihazlar', 'Recently connected devices'),
                         style: TextStyle(fontSize: 11.5, color: subColor),
                       ),
                     ],
@@ -324,7 +325,7 @@ def apply_mrcremote_ui_theme(rustdesk_dir: Path, assets_dir: Path, app_name: str
         conn_dart,
         [
             (r"import '\.\./\.\./desktop/widgets/material_mod_popup_menu\.dart' as mod_menu;",
-             "import '../../desktop/widgets/material_mod_popup_menu.dart' as mod_menu;\nimport '../widgets/mrc_dashboard_widgets.dart';"),
+             "import '../../desktop/widgets/material_mod_popup_menu.dart' as mod_menu;\nimport '../widgets/mrc_license.dart';\nimport '../widgets/mrc_dashboard_widgets.dart';"),
             (r"if \(!isIncomingOnly\) setupServerWidget\(\),",
              "// setupServerWidget hidden for MrcRemote"),
             (r"  @override\s*Widget build\(BuildContext context\) \{\s*final isOutgoingOnly = bind\.isOutgoingOnly\(\);\s*return Column\(.*?OnlineStatusWidget\(\)\s*\],\s*\);\s*\}",
@@ -332,15 +333,60 @@ def apply_mrcremote_ui_theme(rustdesk_dir: Path, assets_dir: Path, app_name: str
         ],
     )
 
-    # 4. flutter/lib/desktop/pages/desktop_setting_page.dart: About box -> MRC Software branding
+    # 5. flutter/lib/desktop/pages/remote_page.dart: 15-minute free trial session limiter
+    remote_dart = rustdesk_dir / "flutter" / "lib" / "desktop" / "pages" / "remote_page.dart"
+    trial_init_hook = """  Timer? _pointerLockCenterDebounceTimer;
+  Timer? _mrcTrialWarnTimer;
+  Timer? _mrcTrialEndTimer;"""
+    trial_start_hook = """    _ffi.canvasModel.initializeEdgeScrollFallback(this);
+    if (!MrcLicenseManager.isPro()) {
+      _mrcTrialWarnTimer = Timer(const Duration(minutes: kMrcFreeSessionMinutes - 2), () {
+        if (mounted && !MrcLicenseManager.isPro()) {
+          showToast(mrcText(
+            'Ücretsiz oturumun bitmesine 2 dakika kaldı.',
+            '2 minutes remaining in your free trial session.',
+          ));
+        }
+      });
+      _mrcTrialEndTimer = Timer(const Duration(minutes: kMrcFreeSessionMinutes), () {
+        if (mounted && !MrcLicenseManager.isPro()) {
+          _ffi.close();
+          if (widget.tabController != null) {
+            widget.tabController!.closeBy(widget.id);
+          }
+          Future.delayed(const Duration(milliseconds: 250), () {
+            final ctx = Get.context;
+            if (ctx != null) {
+              showMrcUpgradeDialog(ctx, reasonExpired: true);
+            }
+          });
+        }
+      });
+    }"""
+    replace_in_file(
+        remote_dart,
+        [
+            (r"import 'package:flutter/material\.dart';",
+             "import 'package:flutter/material.dart';\nimport 'package:flutter_hbb/desktop/widgets/mrc_license.dart';"),
+            (r"  Timer\? _pointerLockCenterDebounceTimer;",
+             trial_init_hook),
+            (r"    _ffi\.canvasModel\.initializeEdgeScrollFallback\(this\);",
+             trial_start_hook),
+            (r"_pointerLockCenterDebounceTimer\?\.cancel\(\);",
+             "_pointerLockCenterDebounceTimer?.cancel();\n    _mrcTrialWarnTimer?.cancel();\n    _mrcTrialEndTimer?.cancel();"),
+        ],
+    )
     setting_dart = rustdesk_dir / "flutter" / "lib" / "desktop" / "pages" / "desktop_setting_page.dart"
     replace_in_file(
         setting_dart,
         [
+            # Remove Printer (Yazıcı) tab from Settings completely
+            (r"if \(isWindows &&\s*!bind\.isDisableSettings\(\) &&\s*bind\.mainGetBuildinOption\(key:\s*kOptionHideRemotePrinterSetting\) != 'Y'\)\s*SettingsTabKey\.printer,",
+             "// Printer tab hidden for MrcRemote"),
             # Remove rustdesk.com Privacy Statement & Website links from About page
-            (r"InkWell\(\s*onTap:\s*\(\)\s*\{\s*launchUrlString\('https://rustdesk\.com/privacy\.html'\);\s*\},.*?marginSymmetric\(vertical:\s*4\.0\)\),",
+            (r"InkWell\(\s*onTap:\s*\(\)\s*\{\s*launchUrlString\('https://rustdesk\.com/privacy\.html'\);\s*\},.*?marginSymmetric\(vertical:\s*4\.0\}\),",
              "const SizedBox.shrink(),"),
-            (r"InkWell\(\s*onTap:\s*\(\)\s*\{\s*launchUrlString\('https://rustdesk\.com'\);\s*\},.*?marginSymmetric\(vertical:\s*4\.0\)\),",
+            (r"InkWell\(\s*onTap:\s*\(\)\s*\{\s*launchUrlString\('https://rustdesk\.com'\);\s*\},.*?marginSymmetric\(vertical:\s*4\.0\}\),",
              "const SizedBox.shrink(),"),
             # Replace blue About box (#2c8cff) with dark anthracite + coral-red bordered card
             (r"decoration:\s*const BoxDecoration\(color:\s*Color\(0xFF2c8cff\)\),",
