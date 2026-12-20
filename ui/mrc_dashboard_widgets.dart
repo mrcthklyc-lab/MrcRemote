@@ -13,18 +13,18 @@ import 'package:provider/provider.dart';
 
 const String _kMrcSavedDevicesKey = 'mrc-saved-devices';
 
-/// Top header bar matching MrcRemote's sleek Pro Dashboard design.
+/// Top header bar matching KalayDesk's sleek Pro Dashboard design.
 class MrcTopBar extends StatelessWidget {
   const MrcTopBar({Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final barBg = isDark ? const Color(0xFF12141A) : Colors.white;
+    final barBg = isDark ? const Color(0xFF0D0D10) : Colors.white;
     final border =
-        isDark ? const Color(0xFF232732) : const Color(0xFFE4E7EE);
-    final fg = isDark ? Colors.white : const Color(0xFF14161A);
-    final sub = isDark ? const Color(0xFF8E96A8) : const Color(0xFF646C7C);
+        isDark ? const Color(0xFF27272A) : const Color(0xFFE2E9F3);
+    final fg = isDark ? const Color(0xFFF4F4F5) : const Color(0xFF061A3A);
+    final sub = isDark ? const Color(0xFFA1A1AA) : const Color(0xFF566B85);
     final tr = mrcIsTr();
     final lic = MrcLicenseManager.current();
 
@@ -49,7 +49,7 @@ class MrcTopBar extends StatelessWidget {
           ),
           const SizedBox(width: 10),
           Text(
-            'MRC Remote',
+            'KalayDesk',
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w800,
@@ -71,13 +71,13 @@ class MrcTopBar extends StatelessWidget {
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
                   color: isDark
-                      ? const Color(0xFF1C1F28)
-                      : const Color(0xFFF3F5F8),
+                      ? const Color(0xFF18181C)
+                      : const Color(0xFFEEF5FF),
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
                     color: isPro
-                        ? const Color(0xFF22C55E).withOpacity(0.5)
-                        : const Color(0xFFE5484D).withOpacity(0.45),
+                        ? const Color(0xFF10B981).withOpacity(0.5)
+                        : const Color(0xFF1D72F2).withOpacity(0.45),
                   ),
                 ),
                 child: Row(
@@ -89,13 +89,13 @@ class MrcTopBar extends StatelessWidget {
                           : Icons.workspace_premium_outlined,
                       size: 15,
                       color: isPro
-                          ? const Color(0xFF22C55E)
-                          : const Color(0xFFE5484D),
+                          ? const Color(0xFF10B981)
+                          : const Color(0xFF1D72F2),
                     ),
                     const SizedBox(width: 6),
                     Text(
                       isPro
-                          ? 'MrcRemote Pro'
+                          ? 'KalayDesk Pro'
                           : (email.isNotEmpty
                               ? email
                               : (tr ? 'Ücretsiz (15 dk)' : 'Free Trial (15m)')),
@@ -112,7 +112,7 @@ class MrcTopBar extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFFE5484D),
+                          color: Color(0xFF1D72F2),
                         ),
                       ),
                     ],
@@ -127,7 +127,7 @@ class MrcTopBar extends StatelessWidget {
           Obx(() {
             final ready = stateGlobal.svcStatus.value == SvcStatus.ready;
             final dotColor =
-                ready ? const Color(0xFF22C55E) : const Color(0xFFF59E0B);
+                ready ? const Color(0xFF10B981) : const Color(0xFFF59E0B);
             return Container(
               padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
               decoration: BoxDecoration(
@@ -154,7 +154,7 @@ class MrcTopBar extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: ready ? const Color(0xFF4ADE80) : dotColor,
+                      color: ready ? const Color(0xFF6EE7B7) : dotColor,
                     ),
                   ),
                 ],
@@ -182,10 +182,10 @@ class MrcIconRail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final railBg = isDark ? const Color(0xFF14161D) : const Color(0xFFF7F8FA);
+    final railBg = isDark ? const Color(0xFF0D0D10) : const Color(0xFF061A3A);
     final border =
-        isDark ? const Color(0xFF232732) : const Color(0xFFE4E7EE);
-    final fg = isDark ? Colors.white : const Color(0xFF14161A);
+        isDark ? const Color(0xFF27272A) : const Color(0xFFE2E9F3);
+    final fg = isDark ? const Color(0xFFF4F4F5) : const Color(0xFF061A3A);
     final tr = mrcIsTr();
 
     return Container(
@@ -249,8 +249,8 @@ class MrcIconRail extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(vertical: 6),
                     decoration: BoxDecoration(
                       color: isDark
-                          ? const Color(0xFF1D202A)
-                          : const Color(0xFFECEFF4),
+                          ? const Color(0xFF18181C)
+                          : Colors.white.withOpacity(0.08),
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: border),
                     ),
@@ -262,17 +262,17 @@ class MrcIconRail extends StatelessWidget {
                               ? Icons.light_mode_outlined
                               : Icons.dark_mode_outlined,
                           size: 13,
-                          color: const Color(0xFFE5484D),
+                          color: const Color(0xFF1D72F2),
                         ),
                         const SizedBox(width: 4),
                         Text(
                           isDark
                               ? (tr ? 'Açık' : 'Light')
                               : (tr ? 'Koyu' : 'Dark'),
-                          style: TextStyle(
+                          style: const TextStyle(
                               fontSize: 10.5,
                               fontWeight: FontWeight.w600,
-                              color: fg),
+                              color: Colors.white),
                         ),
                       ],
                     ),
@@ -291,8 +291,8 @@ class MrcIconRail extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(vertical: 5),
                     decoration: BoxDecoration(
                       color: isDark
-                          ? const Color(0xFF1D202A)
-                          : const Color(0xFFECEFF4),
+                          ? const Color(0xFF18181C)
+                          : Colors.white.withOpacity(0.08),
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: border),
                     ),
@@ -302,7 +302,7 @@ class MrcIconRail extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFFE5484D),
+                        color: Color(0xFF1D72F2),
                       ),
                     ),
                   ),
@@ -340,13 +340,13 @@ class _RailNavItemState extends State<_RailNavItem> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final activeBg = isDark
-        ? const Color(0xFFE5484D).withOpacity(0.14)
-        : const Color(0xFFE5484D).withOpacity(0.10);
+        ? const Color(0xFF1D72F2).withOpacity(0.18)
+        : Colors.white.withOpacity(0.12);
     final hoverBg =
-        isDark ? const Color(0xFF1D202A) : const Color(0xFFECEFF4);
+        isDark ? const Color(0xFF18181C) : Colors.white.withOpacity(0.07);
     final color = widget.active
-        ? const Color(0xFFE5484D)
-        : (isDark ? const Color(0xFFB4BAC8) : const Color(0xFF3E4554));
+        ? (isDark ? const Color(0xFF589EFF) : Colors.white)
+        : (isDark ? const Color(0xFFA1A1AA) : const Color(0xFFC5D7F0));
 
     return MouseRegion(
       onEnter: (_) => setState(() => _hover = true),
@@ -363,7 +363,7 @@ class _RailNavItemState extends State<_RailNavItem> {
                 : (_hover ? hoverBg : Colors.transparent),
             border: widget.active
                 ? const Border(
-                    left: BorderSide(color: Color(0xFFE5484D), width: 3),
+                    left: BorderSide(color: Color(0xFF1D72F2), width: 3),
                   )
                 : null,
           ),
@@ -401,14 +401,14 @@ class MrcLeftInfoColumn extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardBg = isDark ? const Color(0xFF161820) : Colors.white;
+    final cardBg = isDark ? const Color(0xFF111114) : Colors.white;
     final cardBorder =
-        isDark ? const Color(0xFF242834) : const Color(0xFFE4E7EE);
+        isDark ? const Color(0xFF27272A) : const Color(0xFFE2E9F3);
     final innerBg =
-        isDark ? const Color(0xFF1C1F29) : const Color(0xFFF3F5F8);
-    final titleColor = isDark ? Colors.white : const Color(0xFF14161A);
+        isDark ? const Color(0xFF18181C) : const Color(0xFFEEF5FF);
+    final titleColor = isDark ? Colors.white : const Color(0xFF061A3A);
     final subColor =
-        isDark ? const Color(0xFF8E96A8) : const Color(0xFF646C7C);
+        isDark ? const Color(0xFFA1A1AA) : const Color(0xFF566B85);
     final tr = mrcIsTr();
 
     return ChangeNotifierProvider.value(
@@ -435,7 +435,7 @@ class MrcLeftInfoColumn extends StatelessWidget {
                         Row(
                           children: [
                             const Icon(Icons.desktop_windows_rounded,
-                                size: 17, color: Color(0xFFE5484D)),
+                                size: 17, color: Color(0xFF1D72F2)),
                             const SizedBox(width: 8),
                             Text(
                               tr ? 'Sizin Masaüstünüz' : 'Your Desktop',
@@ -490,8 +490,8 @@ class MrcLeftInfoColumn extends StatelessWidget {
                               Container(
                                 decoration: BoxDecoration(
                                   color: isDark
-                                      ? const Color(0xFF252936)
-                                      : const Color(0xFFE5E9F0),
+                                      ? const Color(0xFF27272A)
+                                      : const Color(0xFFEAF1FB),
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: IconButton(
@@ -554,7 +554,7 @@ class MrcLeftInfoColumn extends StatelessWidget {
                               const SizedBox(width: 8),
                               ElevatedButton.icon(
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFFE5484D),
+                                  backgroundColor: const Color(0xFF1D72F2),
                                   foregroundColor: Colors.white,
                                   elevation: 0,
                                   padding: const EdgeInsets.symmetric(
@@ -586,7 +586,7 @@ class MrcLeftInfoColumn extends StatelessWidget {
                         Row(
                           children: [
                             const Icon(Icons.bolt_rounded,
-                                size: 18, color: Color(0xFFE5484D)),
+                                size: 18, color: Color(0xFF1D72F2)),
                             const SizedBox(width: 6),
                             Text(
                               tr ? 'Hızlı İşlemler' : 'Quick Actions',
@@ -615,8 +615,8 @@ class MrcLeftInfoColumn extends StatelessWidget {
                           isDark: isDark,
                           onTap: () {
                             final msg = tr
-                                ? 'MrcRemote Uzak Destek — Bağlantı ID: ${model.serverId.text}'
-                                : 'MrcRemote Support — Device ID: ${model.serverId.text}';
+                                ? 'KalayDesk Uzak Destek — Bağlantı ID: ${model.serverId.text}'
+                                : 'KalayDesk Support — Device ID: ${model.serverId.text}';
                             Clipboard.setData(ClipboardData(text: msg));
                             showToast(tr
                                 ? 'Destek daveti kopyalandı'
@@ -627,8 +627,8 @@ class MrcLeftInfoColumn extends StatelessWidget {
                         _ProActionRow(
                           icon: Icons.workspace_premium_outlined,
                           label: tr
-                              ? 'Üyelik / MrcRemote Pro'
-                              : 'Membership / MrcRemote Pro',
+                              ? 'Üyelik / KalayDesk Pro'
+                              : 'Membership / KalayDesk Pro',
                           isDark: isDark,
                           onTap: () => showMrcUpgradeDialog(context),
                         ),
@@ -655,7 +655,7 @@ class MrcLeftInfoColumn extends StatelessWidget {
                   ),
                 ),
 
-                // Pinned Bottom Footer: Service Status + MRC Software Signature (never clipped!)
+                // Pinned Bottom Footer: Service Status + Kalaytech Signature (never clipped!)
                 const SizedBox(height: 12),
                 Divider(height: 1, color: cardBorder),
                 const SizedBox(height: 10),
@@ -675,8 +675,8 @@ class MrcLeftInfoColumn extends StatelessWidget {
                   children: [
                     Text(
                       tr
-                          ? 'Bir MRC Software teknolojisi'
-                          : 'An MRC Software technology',
+                          ? 'Bir Kalaytech teknolojisi'
+                          : 'A Kalaytech technology',
                       style: TextStyle(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w600,
@@ -741,11 +741,11 @@ class _MrcTelemetryStripState extends State<MrcTelemetryStrip> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardBg = isDark ? const Color(0xFF161820) : Colors.white;
+    final cardBg = isDark ? const Color(0xFF111114) : Colors.white;
     final border =
-        isDark ? const Color(0xFF242834) : const Color(0xFFE4E7EE);
-    final fg = isDark ? Colors.white : const Color(0xFF14161A);
-    final sub = isDark ? const Color(0xFF8E96A8) : const Color(0xFF646C7C);
+        isDark ? const Color(0xFF27272A) : const Color(0xFFE2E9F3);
+    final fg = isDark ? const Color(0xFFF4F4F5) : const Color(0xFF061A3A);
+    final sub = isDark ? const Color(0xFFA1A1AA) : const Color(0xFF566B85);
     final tr = mrcIsTr();
     final hostname = Platform.localHostname;
 
@@ -760,7 +760,7 @@ class _MrcTelemetryStripState extends State<MrcTelemetryStrip> {
           ),
           child: Row(
             children: [
-              Icon(icon, size: 17, color: accent ?? const Color(0xFFE5484D)),
+              Icon(icon, size: 17, color: accent ?? const Color(0xFF1D72F2)),
               const SizedBox(width: 9),
               Expanded(
                 child: Column(
@@ -798,7 +798,7 @@ class _MrcTelemetryStripState extends State<MrcTelemetryStrip> {
           Icons.verified_user_outlined,
           tr ? 'Bağlantı Güvenliği' : 'Security',
           tr ? 'Uçtan Uca Şifreli' : 'E2E Encrypted',
-          accent: const Color(0xFF22C55E),
+          accent: const Color(0xFF10B981),
         ),
       ],
     );
@@ -850,8 +850,8 @@ class _MrcSavedDevicesBarState extends State<MrcSavedDevicesBar> {
       context: context,
       builder: (ctx) {
         final isDark = Theme.of(ctx).brightness == Brightness.dark;
-        final bg = isDark ? const Color(0xFF1A1D24) : Colors.white;
-        final fg = isDark ? Colors.white : const Color(0xFF14161A);
+        final bg = isDark ? const Color(0xFF111114) : Colors.white;
+        final fg = isDark ? const Color(0xFFF4F4F5) : const Color(0xFF061A3A);
         return AlertDialog(
           backgroundColor: bg,
           shape:
@@ -895,7 +895,7 @@ class _MrcSavedDevicesBarState extends State<MrcSavedDevicesBar> {
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFE5484D),
+                backgroundColor: const Color(0xFF1D72F2),
                 foregroundColor: Colors.white,
               ),
               onPressed: () async {
@@ -919,11 +919,11 @@ class _MrcSavedDevicesBarState extends State<MrcSavedDevicesBar> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final chipBg = isDark ? const Color(0xFF1E212B) : const Color(0xFFF3F5F8);
+    final chipBg = isDark ? const Color(0xFF18181C) : const Color(0xFFEEF5FF);
     final border =
-        isDark ? const Color(0xFF2B3040) : const Color(0xFFE0E4EC);
-    final fg = isDark ? Colors.white : const Color(0xFF14161A);
-    final sub = isDark ? const Color(0xFF8E96A8) : const Color(0xFF646C7C);
+        isDark ? const Color(0xFF27272A) : const Color(0xFFD6E2F2);
+    final fg = isDark ? const Color(0xFFF4F4F5) : const Color(0xFF061A3A);
+    final sub = isDark ? const Color(0xFFA1A1AA) : const Color(0xFF566B85);
     final tr = mrcIsTr();
 
     return Wrap(
@@ -937,23 +937,23 @@ class _MrcSavedDevicesBarState extends State<MrcSavedDevicesBar> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
             decoration: BoxDecoration(
-              color: const Color(0xFFE5484D).withOpacity(0.13),
+              color: const Color(0xFF1D72F2).withOpacity(0.13),
               borderRadius: BorderRadius.circular(9),
               border:
-                  Border.all(color: const Color(0xFFE5484D).withOpacity(0.45)),
+                  Border.all(color: const Color(0xFF1D72F2).withOpacity(0.45)),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 const Icon(Icons.add_rounded,
-                    size: 16, color: Color(0xFFE5484D)),
+                    size: 16, color: Color(0xFF1D72F2)),
                 const SizedBox(width: 4),
                 Text(
                   tr ? 'Cihaz Kaydet' : 'Save Device',
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFFE5484D),
+                    color: Color(0xFF1D72F2),
                   ),
                 ),
               ],
@@ -975,7 +975,7 @@ class _MrcSavedDevicesBarState extends State<MrcSavedDevicesBar> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const Icon(Icons.desktop_windows_rounded,
-                      size: 14, color: Color(0xFFE5484D)),
+                      size: 14, color: Color(0xFF1D72F2)),
                   const SizedBox(width: 6),
                   Text(
                     '${_devices[i]['name']} (${_devices[i]['id']})',
@@ -1022,9 +1022,9 @@ class _ProActionRowState extends State<_ProActionRow> {
   @override
   Widget build(BuildContext context) {
     final border = _hover
-        ? const Color(0xFFE5484D).withOpacity(0.55)
-        : (widget.isDark ? const Color(0xFF282D3B) : const Color(0xFFE0E4EC));
-    final fg = widget.isDark ? Colors.white : const Color(0xFF1A1D24);
+        ? const Color(0xFF1D72F2).withOpacity(0.55)
+        : (widget.isDark ? const Color(0xFF27272A) : const Color(0xFFD6E2F2));
+    final fg = widget.isDark ? Colors.white : const Color(0xFF111114);
 
     return MouseRegion(
       onEnter: (_) => setState(() => _hover = true),
@@ -1040,27 +1040,27 @@ class _ProActionRowState extends State<_ProActionRow> {
             gradient: widget.isDark
                 ? LinearGradient(
                     colors: [
-                      const Color(0xFF1E212B),
+                      const Color(0xFF18181C),
                       _hover
-                          ? const Color(0xFF2C1E24)
-                          : const Color(0xFF241D24),
+                          ? const Color(0xFF0E254D)
+                          : const Color(0xFF0A1933),
                     ],
                     begin: Alignment.centerLeft,
                     end: Alignment.centerRight,
                   )
                 : null,
-            color: widget.isDark ? null : const Color(0xFFF5F6FA),
+            color: widget.isDark ? null : const Color(0xFFEEF5FF),
           ),
           child: Row(
             children: [
               Container(
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE5484D).withOpacity(0.14),
+                  color: const Color(0xFF1D72F2).withOpacity(0.14),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Icon(widget.icon,
-                    size: 16, color: const Color(0xFFE5484D)),
+                    size: 16, color: const Color(0xFF1D72F2)),
               ),
               const SizedBox(width: 11),
               Expanded(
@@ -1095,8 +1095,8 @@ Future<void> _showMrcSetPasswordDialog(BuildContext context) async {
     context: context,
     builder: (ctx) {
       final isDark = Theme.of(ctx).brightness == Brightness.dark;
-      final bg = isDark ? const Color(0xFF1A1D24) : Colors.white;
-      final fg = isDark ? Colors.white : const Color(0xFF14161A);
+      final bg = isDark ? const Color(0xFF111114) : Colors.white;
+      final fg = isDark ? const Color(0xFFF4F4F5) : const Color(0xFF061A3A);
       return StatefulBuilder(
         builder: (ctx, setState) {
           return AlertDialog(
@@ -1107,7 +1107,7 @@ Future<void> _showMrcSetPasswordDialog(BuildContext context) async {
             title: Row(
               children: [
                 const Icon(Icons.lock_outline_rounded,
-                    color: Color(0xFFE5484D), size: 20),
+                    color: Color(0xFF1D72F2), size: 20),
                 const SizedBox(width: 8),
                 Text(
                   tr ? 'Erişim Parolası Belirle' : 'Set Access Password',
@@ -1153,7 +1153,7 @@ Future<void> _showMrcSetPasswordDialog(BuildContext context) async {
                       child: Text(
                         errorText!,
                         style: const TextStyle(
-                            color: Color(0xFFE5484D), fontSize: 12),
+                            color: Color(0xFF1D72F2), fontSize: 12),
                       ),
                     ),
                   ],
@@ -1167,7 +1167,7 @@ Future<void> _showMrcSetPasswordDialog(BuildContext context) async {
               ),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFE5484D),
+                  backgroundColor: const Color(0xFF1D72F2),
                   foregroundColor: Colors.white,
                 ),
                 onPressed: () async {
