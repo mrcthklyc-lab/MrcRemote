@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-MrcRemote — Full RustDesk Open-Source Rebranding & UI Theme Script
+KalayDesk — Full RustDesk Open-Source Rebranding & UI Theme Script
 Applies:
   1. Custom app name, Windows service/tray names, and metadata (Runner.rc, main.cpp, build.rs)
-  2. Complete user-facing 'RustDesk' -> 'MrcRemote' text cleanup (src/lang/*.rs + flutter/lib/**/*.dart)
+  2. Complete user-facing 'RustDesk' -> 'KalayDesk' text cleanup (src/lang/*.rs + flutter/lib/**/*.dart)
   3. All 16 application, header, SVG, PNG, and Windows ICO logo assets
-  4. MrcRemote Dark Anthracite (#121418 / #1C1E24) + Coral-Red (#E5484D) UI theme overhaul,
+  4. KalayDesk Dark Anthracite (#121418 / #1C1E24) + Coral-Red (#1D72F2) UI theme overhaul,
      custom sidebar brand header, and removal of RustDesk pricing promo links.
 """
 
@@ -110,23 +110,23 @@ def rebrand_flutter_ui_strings(rustdesk_dir: Path, app_name: str) -> None:
     print(f"[DART]    Updated user-facing strings in {count} Flutter UI files")
 
 
-def apply_mrcremote_ui_theme(rustdesk_dir: Path, assets_dir: Path, app_name: str, company: str = "MRC Software") -> None:
-    """Apply MrcRemote Dark Anthracite + Coral-Red (#E5484D) theme and clean brand header."""
+def apply_kalaydesk_ui_theme(rustdesk_dir: Path, assets_dir: Path, app_name: str, company: str = "Kalaytech") -> None:
+    """Apply KalayDesk Dark Anthracite + Coral-Red (#1D72F2) theme and clean brand header."""
     # 1. flutter/lib/common.dart: palette, dark default theme, and custom brand header
     common_dart = rustdesk_dir / "flutter" / "lib" / "common.dart"
     custom_logo_widget = """Widget loadLogo() => Builder(
       builder: (context) {
         final isDark = Theme.of(context).brightness == Brightness.dark;
-        final primaryText = isDark ? Colors.white : const Color(0xFF14161A);
-        final subText = isDark ? const Color(0xFFA0A8B8) : const Color(0xFF525866);
+        final primaryText = isDark ? Colors.white : const Color(0xFF061A3A);
+        final subText = isDark ? const Color(0xFFA1A1AA) : const Color(0xFF566B85);
         return Container(
           margin: const EdgeInsets.fromLTRB(14, 16, 14, 12),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF1C1E24) : const Color(0xFFF3F4F6),
+            color: isDark ? const Color(0xFF111114) : const Color(0xFFF4F7FB),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: isDark ? const Color(0xFF2B2F3A) : const Color(0xFFE2E5EC),
+              color: isDark ? const Color(0xFF27272A) : const Color(0xFFE2E9F3),
               width: 1,
             ),
           ),
@@ -137,7 +137,7 @@ def apply_mrcremote_ui_theme(rustdesk_dir: Path, assets_dir: Path, app_name: str
               const SizedBox(width: 10),
               Flexible(
                 child: Text(
-                  'MRC Remote',
+                  'KalayDesk',
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 16,
@@ -156,37 +156,39 @@ def apply_mrcremote_ui_theme(rustdesk_dir: Path, assets_dir: Path, app_name: str
     replace_in_file(
         common_dart,
         [
-            # Signature MrcRemote Coral-Red accent & refined anthracite dark palette
+            # Signature KalayDesk Coral-Red accent & refined anthracite dark palette
             (r"static const Color accent = Color\(0xFF0071FF\);",
-             "static const Color accent = Color(0xFFE5484D);"),
+             "static const Color accent = Color(0xFF1D72F2);"),
             (r"static const Color accent50 = Color\(0x770071FF\);",
-             "static const Color accent50 = Color(0x77E5484D);"),
+             "static const Color accent50 = Color(0x771D72F2);"),
             (r"static const Color accent80 = Color\(0xAA0071FF\);",
-             "static const Color accent80 = Color(0xAAE5484D);"),
+             "static const Color accent80 = Color(0xAA3B8BF5);"),
             (r"static const Color canvasColor = Color\(0xFF212121\);",
-             "static const Color canvasColor = Color(0xFF181A1F);"),
+             "static const Color canvasColor = Color(0xFF0D0D10);"),
             (r"static const Color idColor = Color\(0xFF00B6F0\);",
-             "static const Color idColor = Color(0xFFFF5C61);"),
+             "static const Color idColor = Color(0xFF3B8BF5);"),
             (r"static const Color button = Color\(0xFF2C8CFF\);",
-             "static const Color button = Color(0xFFE5484D);"),
+             "static const Color button = Color(0xFF1D72F2);"),
+            (r"scaffoldBackgroundColor: Colors\.white,",
+             "scaffoldBackgroundColor: Color(0xFFF4F7FB),"),
             (r"scaffoldBackgroundColor: Color\(0xFF18191E\),",
-             "scaffoldBackgroundColor: Color(0xFF121418),"),
+             "scaffoldBackgroundColor: Color(0xFF000000),"),
             (r"dialogBackgroundColor: Color\(0xFF18191E\),",
-             "dialogBackgroundColor: Color(0xFF16181E),"),
+             "dialogBackgroundColor: Color(0xFF111114),"),
             (r"cardColor: Color\(0xFF24252B\),",
-             "cardColor: Color(0xFF1C1E24),"),
+             "cardColor: Color(0xFF111114),"),
             (r"primary: Colors\.blue, secondary: accent,",
              "primary: accent, secondary: accent,"),
             # Default to sleek Dark Mode when user has not explicitly picked a theme yet
             (r"return ThemeMode\.system;",
              "return ThemeMode.dark;"),
-            # Custom branded MrcRemote sidebar header
+            # Custom branded KalayDesk sidebar header
             (r"Widget loadLogo\(\) => const _Logo\(\);",
              custom_logo_widget),
         ],
     )
 
-    # 2. Copy custom MrcRemote Bento Dashboard + Licensing widgets
+    # 2. Copy custom KalayDesk Bento Dashboard + Licensing widgets
     for fname in ("mrc_license.dart", "mrc_dashboard_widgets.dart"):
         ui_widget_src = assets_dir.parent / "ui" / fname
         ui_widget_dst = rustdesk_dir / "flutter" / "lib" / "desktop" / "widgets" / fname
@@ -202,7 +204,7 @@ def apply_mrcremote_ui_theme(rustdesk_dir: Path, assets_dir: Path, app_name: str
             (r"import '\.\./widgets/button\.dart';",
              "import '../widgets/button.dart';\nimport '../widgets/mrc_dashboard_widgets.dart';"),
             (r"const borderColor = Color\(0xFF2F65BA\);",
-             "const borderColor = Color(0xFFE5484D);"),
+             "const borderColor = Color(0xFF1D72F2);"),
             (r"return _buildBlock\(\s*child:\s*Row\(\s*crossAxisAlignment:\s*CrossAxisAlignment\.start,\s*children:\s*\[\s*buildLeftPane\(context\),\s*if \(!isIncomingOnly\) const VerticalDivider\(width:\s*1\),\s*if \(!isIncomingOnly\) Expanded\(child:\s*buildRightPane\(context\)\),\s*\],\s*\)\);",
              "return _buildBlock(\n        child: isIncomingOnly\n            ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [buildLeftPane(context)])\n            : Column(\n                children: [\n                  const MrcTopBar(),\n                  Expanded(\n                    child: Row(\n                      crossAxisAlignment: CrossAxisAlignment.start,\n                      children: [\n                        const MrcIconRail(),\n                        Expanded(child: buildRightPane(context)),\n                      ],\n                    ),\n                  ),\n                ],\n              ));"),
         ],
@@ -214,12 +216,12 @@ def apply_mrcremote_ui_theme(rustdesk_dir: Path, assets_dir: Path, app_name: str
   Widget build(BuildContext context) {
     final isOutgoingOnly = bind.isOutgoingOnly();
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardBg = isDark ? const Color(0xFF161820) : Colors.white;
+    final cardBg = isDark ? const Color(0xFF111114) : Colors.white;
     final cardBorder =
-        isDark ? const Color(0xFF242834) : const Color(0xFFE4E7EE);
-    final titleColor = isDark ? Colors.white : const Color(0xFF14161A);
+        isDark ? const Color(0xFF27272A) : const Color(0xFFE2E9F3);
+    final titleColor = isDark ? Colors.white : const Color(0xFF061A3A);
     final subColor =
-        isDark ? const Color(0xFF8E96A8) : const Color(0xFF646C7C);
+        isDark ? const Color(0xFFA1A1AA) : const Color(0xFF566B85);
 
     return Padding(
       padding: const EdgeInsets.all(16.0),
@@ -246,8 +248,8 @@ def apply_mrcremote_ui_theme(rustdesk_dir: Path, assets_dir: Path, app_name: str
                             center: Alignment(0.1, 0.8),
                             radius: 1.4,
                             colors: [
-                              Color(0xFF26181E),
-                              Color(0xFF161820),
+                              Color(0xFF061A3A),
+                              Color(0xFF111114),
                             ],
                           )
                         : null,
@@ -261,17 +263,17 @@ def apply_mrcremote_ui_theme(rustdesk_dir: Path, assets_dir: Path, app_name: str
                             width: 44,
                             height: 44,
                             decoration: BoxDecoration(
-                              color: const Color(0xFFE5484D)
+                              color: const Color(0xFF1D72F2)
                                   .withOpacity(isDark ? 0.16 : 0.10),
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
-                                color: const Color(0xFFE5484D).withOpacity(0.3),
+                                color: const Color(0xFF1D72F2).withOpacity(0.3),
                               ),
                             ),
                             child: const Icon(
                               Icons.connected_tv_rounded,
                               size: 24,
-                              color: Color(0xFFE5484D),
+                              color: Color(0xFF1D72F2),
                             ),
                           ),
                           const SizedBox(width: 14),
@@ -348,23 +350,23 @@ def apply_mrcremote_ui_theme(rustdesk_dir: Path, assets_dir: Path, app_name: str
             (r"import '\.\./\.\./desktop/widgets/material_mod_popup_menu\.dart' as mod_menu;",
              "import '../../desktop/widgets/material_mod_popup_menu.dart' as mod_menu;\nimport '../widgets/mrc_license.dart';\nimport '../widgets/mrc_dashboard_widgets.dart';"),
             (r"if \(!isIncomingOnly\) setupServerWidget\(\),",
-             "// setupServerWidget hidden for MrcRemote"),
+             "// setupServerWidget hidden for KalayDesk"),
             (r"  @override\s*Widget build\(BuildContext context\) \{\s*final isOutgoingOnly = bind\.isOutgoingOnly\(\);\s*return Column\(.*?OnlineStatusWidget\(\)\s*\],\s*\);\s*\}",
              bento_build_method),
         ],
     )
 
-    # 5b. flutter/lib/common/widgets/peers_view.dart: Replace sad-face empty state with clean modern MrcRemote empty state
+    # 5b. flutter/lib/common/widgets/peers_view.dart: Replace sad-face empty state with clean modern KalayDesk empty state
     peers_view_dart = rustdesk_dir / "flutter" / "lib" / "common" / "widgets" / "peers_view.dart"
     modern_empty_state = """                Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFE5484D).withOpacity(0.10),
+                    color: const Color(0xFF1D72F2).withOpacity(0.10),
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: const Icon(
                     Icons.devices_rounded,
-                    color: Color(0xFFE5484D),
+                    color: Color(0xFF1D72F2),
                     size: 32,
                   ),
                 ).paddingOnly(bottom: 12),
@@ -383,7 +385,7 @@ def apply_mrcremote_ui_theme(rustdesk_dir: Path, assets_dir: Path, app_name: str
                 const SizedBox(height: 4),
                 Text(
                   mrcText(
-                    'Yukarıdan bir cihaz ID\\'si girerek bağlanın veya sık kullandığınız bilgisayarları kaydedin.',
+                    'Yukarıdan bir cihaz ID\'si girerek bağlanın veya sık kullandığınız bilgisayarları kaydedin.',
                     'Enter a remote device ID above to connect, or save your frequent computers.',
                   ),
                   textAlign: TextAlign.center,
@@ -451,17 +453,17 @@ def apply_mrcremote_ui_theme(rustdesk_dir: Path, assets_dir: Path, app_name: str
         [
             # Remove Account (Hesap) & Printer (Yazıcı) tabs from Settings completely
             (r"if \(!bind\.isDisableAccount\(\)\)\s*SettingsTabKey\.account,",
-             "// Account tab hidden for MrcRemote"),
+             "// Account tab hidden for KalayDesk"),
             (r"if \(isWindows &&\s*!bind\.isDisableSettings\(\) &&\s*bind\.mainGetBuildinOption\(key:\s*kOptionHideRemotePrinterSetting\) != 'Y'\)\s*SettingsTabKey\.printer,",
-             "// Printer tab hidden for MrcRemote"),
+             "// Printer tab hidden for KalayDesk"),
             # Replace Network icon in Settings with modern globe icon
             (r"Icons\.link_outlined,\s*Icons\.link",
              "Icons.language_rounded, Icons.language_rounded"),
             (r"Icons\.enhanced_encryption_outlined,\s*Icons\.enhanced_encryption",
              "Icons.shield_outlined, Icons.shield_rounded"),
-            # Modernize Settings cards with sleek rounded borders matching MrcRemote Pro Dashboard
+            # Modernize Settings cards with sleek rounded borders matching KalayDesk Pro Dashboard
             (r"color:\s*Theme\.of\(context\)\.cardColor,\s*borderRadius:\s*BorderRadius\.circular\(6\)",
-             "color: Theme.of(context).cardColor, borderRadius: BorderRadius.circular(14), border: Border.all(color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF242834) : const Color(0xFFE4E7EE))"),
+             "color: Theme.of(context).cardColor, borderRadius: BorderRadius.circular(14), border: Border.all(color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF27272A) : const Color(0xFFE2E9F3))"),
             # Remove rustdesk.com Privacy Statement & Website links from About page
             (r"InkWell\(\s*onTap:\s*\(\)\s*\{\s*launchUrlString\('https://rustdesk\.com/privacy\.html'\);\s*\},.*?marginSymmetric\(vertical:\s*4\.0\)\),",
              "const SizedBox.shrink(),"),
@@ -469,7 +471,7 @@ def apply_mrcremote_ui_theme(rustdesk_dir: Path, assets_dir: Path, app_name: str
              "const SizedBox.shrink(),"),
             # Replace blue About box (#2c8cff) with dark anthracite + coral-red bordered card
             (r"decoration:\s*const BoxDecoration\(color:\s*Color\(0xFF2c8cff\)\),",
-             "decoration: BoxDecoration(color: const Color(0xFF1C1E24), borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFE5484D), width: 1.5)),"),
+             "decoration: BoxDecoration(color: const Color(0xFF111114), borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFF1D72F2), width: 1.5)),"),
             # Replace Purslane Tech Pte. Ltd. copyright and default slogan
             (r"Purslane Tech Pte\. Ltd\.",
              f"{company}"),
@@ -487,7 +489,7 @@ def rebrand(
     rendezvous_server: str = "",
     rs_pub_key: str = "",
 ) -> None:
-    app_slug = re.sub(r"[^a-zA-Z0-9_-]+", "", app_name).lower() or "mrcremote"
+    app_slug = re.sub(r"[^a-zA-Z0-9_-]+", "", app_name).lower() or "kalaydesk"
     print(f"=== Rebranding RustDesk at {rustdesk_dir} -> {app_name} ({app_slug}) ===")
 
     # 1. Core Rust config (APP_NAME, ORG, optional server/key)
@@ -531,8 +533,8 @@ def rebrand(
     rebrand_lang_files(rustdesk_dir, app_name)
     rebrand_flutter_ui_strings(rustdesk_dir, app_name)
 
-    # 4. MrcRemote UI theme overhaul (Dark Anthracite + Coral-Red + Bento Dashboard + About)
-    apply_mrcremote_ui_theme(rustdesk_dir, assets_dir, app_name, company)
+    # 4. KalayDesk UI theme overhaul (Dark Anthracite + Coral-Red + Bento Dashboard + About)
+    apply_kalaydesk_ui_theme(rustdesk_dir, assets_dir, app_name, company)
 
     # 5. Windows Runner.rc metadata (File Properties -> Details)
     # Note: upstream Runner.rc already appends `"\0"` after each quoted value.
@@ -606,9 +608,9 @@ def rebrand(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Rebrand RustDesk source tree")
     parser.add_argument("--rustdesk-dir", required=True, help="Path to cloned rustdesk/rustdesk repo")
-    parser.add_argument("--assets-dir", required=True, help="Path to MrcRemote assets folder")
-    parser.add_argument("--app-name", default=os.environ.get("APP_NAME", "MrcRemote"))
-    parser.add_argument("--company", default=os.environ.get("COMPANY_NAME", "MRC Software"))
+    parser.add_argument("--assets-dir", required=True, help="Path to KalayDesk assets folder")
+    parser.add_argument("--app-name", default=os.environ.get("APP_NAME", "KalayDesk"))
+    parser.add_argument("--company", default=os.environ.get("COMPANY_NAME", "Kalaytech"))
     parser.add_argument("--rendezvous-server", default=os.environ.get("RENDEZVOUS_SERVER", ""))
     parser.add_argument("--rs-pub-key", default=os.environ.get("RS_PUB_KEY", ""))
     args = parser.parse_args()
