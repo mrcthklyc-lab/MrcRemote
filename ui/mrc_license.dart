@@ -7,7 +7,7 @@ import 'package:get/get.dart';
 const int kMrcFreeSessionMinutes = 15;
 const String _kMrcLicenseKeyOption = 'mrc-license-key';
 const String _kMrcAccountEmailOption = 'mrc-account-email';
-const String _kMrcKeySalt = 'MRC-SOFTWARE-REMOTE-PRO-2026';
+const String _kMrcKeySalt = 'KALAYTECH-KALAYDESK-PRO-2026';
 
 /// Returns true when the active app or system language is Turkish.
 bool mrcIsTr() {
@@ -93,7 +93,7 @@ class MrcLicenseManager {
     if (dateStr.length != 8 || int.tryParse(dateStr) == null) {
       return MrcLicenseInfo(isPro: false, accountEmail: email);
     }
-    final expectedSig = _computeSignature('MRC-PRO-$dateStr');
+    final expectedSig = _computeSignature('KLD-PRO-$dateStr');
     if (sig != expectedSig) {
       return MrcLicenseInfo(isPro: false, accountEmail: email);
     }
@@ -159,12 +159,12 @@ Future<void> showMrcUpgradeDialog(
     barrierDismissible: true,
     builder: (ctx) {
       final isDark = Theme.of(ctx).brightness == Brightness.dark;
-      final bg = isDark ? const Color(0xFF151820) : Colors.white;
-      final cardBg = isDark ? const Color(0xFF1D212B) : const Color(0xFFF6F7FA);
+      final bg = isDark ? const Color(0xFF111114) : Colors.white;
+      final cardBg = isDark ? const Color(0xFF18181C) : const Color(0xFFF4F7FB);
       final border =
-          isDark ? const Color(0xFF2B3040) : const Color(0xFFE2E6EE);
-      final fg = isDark ? Colors.white : const Color(0xFF14161A);
-      final sub = isDark ? const Color(0xFF949CB0) : const Color(0xFF5D6575);
+          isDark ? const Color(0xFF27272A) : const Color(0xFFE2E9F3);
+      final fg = isDark ? Colors.white : const Color(0xFF061A3A);
+      final sub = isDark ? const Color(0xFFA1A1AA) : const Color(0xFF566B85);
       final tr = mrcIsTr();
 
       return StatefulBuilder(
@@ -191,12 +191,12 @@ Future<void> showMrcUpgradeDialog(
                   decoration: BoxDecoration(
                     color: selected
                         ? (isDark
-                            ? const Color(0xFF241A20)
-                            : const Color(0xFFFFF5F5))
+                            ? const Color(0xFF0B1C38)
+                            : const Color(0xFFEEF5FF))
                         : cardBg,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: selected ? const Color(0xFFE5484D) : border,
+                      color: selected ? const Color(0xFF1D72F2) : border,
                       width: selected ? 1.8 : 1,
                     ),
                   ),
@@ -210,7 +210,7 @@ Future<void> showMrcUpgradeDialog(
                                 ? Icons.check_circle_rounded
                                 : Icons.radio_button_unchecked_rounded,
                             size: 17,
-                            color: selected ? const Color(0xFFE5484D) : sub,
+                            color: selected ? const Color(0xFF1D72F2) : sub,
                           ),
                           const SizedBox(width: 6),
                           Expanded(
@@ -227,7 +227,7 @@ Future<void> showMrcUpgradeDialog(
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 7, vertical: 2),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFE5484D),
+                                color: const Color(0xFF1D72F2),
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
@@ -246,7 +246,7 @@ Future<void> showMrcUpgradeDialog(
                         style: TextStyle(
                             fontSize: 24,
                             fontWeight: FontWeight.w800,
-                            color: selected ? const Color(0xFFE5484D) : fg),
+                            color: selected ? const Color(0xFF1D72F2) : fg),
                       ),
                       Text(subPrice, style: TextStyle(fontSize: 11.5, color: sub)),
                       const SizedBox(height: 10),
@@ -273,11 +273,11 @@ Future<void> showMrcUpgradeDialog(
                 Container(
                   padding: const EdgeInsets.all(7),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFE5484D).withOpacity(0.14),
+                    color: const Color(0xFF1D72F2).withOpacity(0.14),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: const Icon(Icons.workspace_premium_rounded,
-                      color: Color(0xFFE5484D), size: 22),
+                      color: Color(0xFF1D72F2), size: 22),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -285,7 +285,7 @@ Future<void> showMrcUpgradeDialog(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        tr ? 'MrcRemote Pro Üyelik' : 'MrcRemote Pro Membership',
+                        tr ? 'KalayDesk Pro Üyelik' : 'KalayDesk Pro Membership',
                         style: TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.w800,
@@ -293,8 +293,8 @@ Future<void> showMrcUpgradeDialog(
                       ),
                       Text(
                         tr
-                            ? 'MRC Software Abonelik & Hesap Yönetimi'
-                            : 'MRC Software Subscription & Account',
+                            ? 'Kalaytech Abonelik & Hesap Yönetimi'
+                            : 'Kalaytech Subscription & Account',
                         style: TextStyle(fontSize: 12, color: sub),
                       ),
                     ],
@@ -335,7 +335,7 @@ Future<void> showMrcUpgradeDialog(
                                     const EdgeInsets.symmetric(vertical: 8),
                                 decoration: BoxDecoration(
                                   color: activeTab == 0
-                                      ? const Color(0xFFE5484D)
+                                      ? const Color(0xFF1D72F2)
                                       : Colors.transparent,
                                   borderRadius: BorderRadius.circular(8),
                                 ),
@@ -363,7 +363,7 @@ Future<void> showMrcUpgradeDialog(
                                     const EdgeInsets.symmetric(vertical: 8),
                                 decoration: BoxDecoration(
                                   color: activeTab == 1
-                                      ? const Color(0xFFE5484D)
+                                      ? const Color(0xFF1D72F2)
                                       : Colors.transparent,
                                   borderRadius: BorderRadius.circular(8),
                                 ),
@@ -388,21 +388,21 @@ Future<void> showMrcUpgradeDialog(
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFE5484D).withOpacity(0.12),
+                          color: const Color(0xFF1D72F2).withOpacity(0.12),
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
-                              color: const Color(0xFFE5484D).withOpacity(0.5)),
+                              color: const Color(0xFF1D72F2).withOpacity(0.5)),
                         ),
                         child: Row(
                           children: [
                             const Icon(Icons.timer_off_outlined,
-                                color: Color(0xFFE5484D), size: 20),
+                                color: Color(0xFF1D72F2), size: 20),
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(
                                 tr
-                                    ? '15 dakikalık ücretsiz deneme oturumu sona erdi. Kesintisiz bağlantı için MrcRemote Pro üyeliğine geçin.'
-                                    : 'Your 15-minute free trial session ended. Upgrade to MrcRemote Pro for unlimited access.',
+                                    ? '15 dakikalık ücretsiz deneme oturumu sona erdi. Kesintisiz bağlantı için KalayDesk Pro üyeliğine geçin.'
+                                    : 'Your 15-minute free trial session ended. Upgrade to KalayDesk Pro for unlimited access.',
                                 style: TextStyle(
                                     fontSize: 12.5,
                                     color: fg,
@@ -419,21 +419,21 @@ Future<void> showMrcUpgradeDialog(
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF22C55E).withOpacity(0.12),
+                          color: const Color(0xFF10B981).withOpacity(0.12),
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
-                              color: const Color(0xFF22C55E).withOpacity(0.5)),
+                              color: const Color(0xFF10B981).withOpacity(0.5)),
                         ),
                         child: Row(
                           children: [
                             const Icon(Icons.verified_rounded,
-                                color: Color(0xFF22C55E), size: 20),
+                                color: Color(0xFF10B981), size: 20),
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(
                                 tr
-                                    ? 'MrcRemote Pro Üyeliğiniz Aktif — Geçerlilik: ${currentInfo.formattedExpiry}'
-                                    : 'MrcRemote Pro Membership Active — Valid until: ${currentInfo.formattedExpiry}',
+                                    ? 'KalayDesk Pro Üyeliğiniz Aktif — Geçerlilik: ${currentInfo.formattedExpiry}'
+                                    : 'KalayDesk Pro Membership Active — Valid until: ${currentInfo.formattedExpiry}',
                                 style: TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w700,
@@ -479,7 +479,7 @@ Future<void> showMrcUpgradeDialog(
                       // Continue with Selected Plan CTA
                       ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFE5484D),
+                          backgroundColor: const Color(0xFF1D72F2),
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           shape: RoundedRectangleBorder(
@@ -504,8 +504,8 @@ Future<void> showMrcUpgradeDialog(
                               activeTab = 1;
                               statusIsError = false;
                               statusMsg = tr
-                                  ? 'Ödemeye geçmek için önce MRC Software hesabınıza giriş yapın veya kayıt olun.'
-                                  : 'Sign in or create an MRC Software account to continue with your subscription.';
+                                  ? 'Ödemeye geçmek için önce Kalaytech hesabınıza giriş yapın veya kayıt olun.'
+                                  : 'Sign in or create an Kalaytech account to continue with your subscription.';
                             } else {
                               statusIsError = false;
                               statusMsg = tr
@@ -553,7 +553,7 @@ Future<void> showMrcUpgradeDialog(
                               child: TextField(
                                 controller: keyCtrl,
                                 decoration: InputDecoration(
-                                  hintText: 'MRC-PRO-YYYYMMDD-XXXXXXXX',
+                                  hintText: 'KLD-PRO-YYYYMMDD-XXXXXXXX',
                                   isDense: true,
                                   border: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(9)),
@@ -563,7 +563,7 @@ Future<void> showMrcUpgradeDialog(
                             const SizedBox(width: 8),
                             ElevatedButton(
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFFE5484D),
+                                backgroundColor: const Color(0xFF1D72F2),
                                 foregroundColor: Colors.white,
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 16, vertical: 13),
@@ -611,11 +611,11 @@ Future<void> showMrcUpgradeDialog(
                             Text(
                               isRegisterMode
                                   ? (tr
-                                      ? 'Yeni MRC Software Hesabı Oluştur'
-                                      : 'Create MRC Software Account')
+                                      ? 'Yeni Kalaytech Hesabı Oluştur'
+                                      : 'Create Kalaytech Account')
                                   : (tr
-                                      ? 'MRC Software Hesabına Giriş Yap'
-                                      : 'Sign In to MRC Software'),
+                                      ? 'Kalaytech Hesabına Giriş Yap'
+                                      : 'Sign In to Kalaytech'),
                               style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w700,
@@ -649,7 +649,7 @@ Future<void> showMrcUpgradeDialog(
                             const SizedBox(height: 12),
                             ElevatedButton(
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFFE5484D),
+                                backgroundColor: const Color(0xFF1D72F2),
                                 foregroundColor: Colors.white,
                                 padding:
                                     const EdgeInsets.symmetric(vertical: 12),
@@ -727,7 +727,7 @@ Future<void> showMrcUpgradeDialog(
                                       tr ? 'Çıkış Yap' : 'Sign Out',
                                       style: const TextStyle(
                                           fontSize: 12,
-                                          color: Color(0xFFE5484D)),
+                                          color: Color(0xFF1D72F2)),
                                     ),
                                   ),
                               ],
@@ -744,8 +744,8 @@ Future<void> showMrcUpgradeDialog(
                             horizontal: 12, vertical: 9),
                         decoration: BoxDecoration(
                           color: (statusIsError
-                                  ? const Color(0xFFE5484D)
-                                  : const Color(0xFF22C55E))
+                                  ? const Color(0xFF1D72F2)
+                                  : const Color(0xFF10B981))
                               .withOpacity(0.12),
                           borderRadius: BorderRadius.circular(8),
                         ),
@@ -755,8 +755,8 @@ Future<void> showMrcUpgradeDialog(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                             color: statusIsError
-                                ? const Color(0xFFE5484D)
-                                : const Color(0xFF22C55E),
+                                ? const Color(0xFF1D72F2)
+                                : const Color(0xFF10B981),
                           ),
                         ),
                       ),
