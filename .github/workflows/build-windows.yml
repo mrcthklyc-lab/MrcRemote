@@ -1,4 +1,4 @@
-name: Build MrcRemote Windows
+name: Build KalayDesk Windows
 
 on:
   workflow_dispatch:
@@ -10,11 +10,11 @@ on:
       app_name:
         description: "Application display name"
         required: false
-        default: "MrcRemote"
+        default: "KalayDesk"
       company_name:
         description: "Publisher / Company name"
         required: false
-        default: "MRC Software"
+        default: "Kalaytech"
 
 env:
   RUST_VERSION: "1.75"
@@ -96,7 +96,7 @@ jobs:
         shell: pwsh
 
     steps:
-      - name: Checkout MrcRemote branding repo
+      - name: Checkout KalayDesk branding repo
         uses: actions/checkout@v4
 
       - name: Clone official RustDesk source
@@ -109,10 +109,10 @@ jobs:
           name: bridge-artifact
           path: rustdesk_src
 
-      - name: Apply MrcRemote branding & icons
+      - name: Apply KalayDesk branding & icons
         env:
-          APP_NAME: ${{ github.event.inputs.app_name || 'MrcRemote' }}
-          COMPANY_NAME: ${{ github.event.inputs.company_name || 'MrcRemote' }}
+          APP_NAME: ${{ github.event.inputs.app_name || 'KalayDesk' }}
+          COMPANY_NAME: ${{ github.event.inputs.company_name || 'KalayDesk' }}
           RENDEZVOUS_SERVER: ${{ secrets.RENDEZVOUS_SERVER }}
           RS_PUB_KEY: ${{ secrets.RS_PUB_KEY }}
         run: |
@@ -194,7 +194,7 @@ jobs:
           echo "VCPKG_ROOT=C:\vcpkg" | Out-File -FilePath $env:GITHUB_ENV -Append
           & C:\vcpkg\vcpkg.exe install --triplet x64-windows-static --x-install-root="C:\vcpkg\installed"
 
-      - name: Build MrcRemote (Flutter Windows)
+      - name: Build KalayDesk (Flutter Windows)
         working-directory: rustdesk_src
         env:
           RENDEZVOUS_SERVER: ${{ secrets.RENDEZVOUS_SERVER }}
@@ -203,7 +203,7 @@ jobs:
         run: |
           python build.py --portable --flutter --skip-portable-pack --hwcodec
 
-      - name: Package MrcRemote portable & Inno Setup installer
+      - name: Package KalayDesk portable & Inno Setup installer
         run: |
           New-Item -ItemType Directory -Force -Path dist\portable | Out-Null
 
@@ -218,9 +218,9 @@ jobs:
           Copy-Item -Path "$releaseDir\*" -Destination "dist\portable\" -Recurse -Force
 
           $origExe = Join-Path "dist\portable" "rustdesk.exe"
-          $newExe  = Join-Path "dist\portable" "MrcRemote.exe"
+          $newExe  = Join-Path "dist\portable" "KalayDesk.exe"
           if ((Test-Path $origExe) -and -not (Test-Path $newExe)) {
-            Rename-Item -Path $origExe -NewName "MrcRemote.exe"
+            Rename-Item -Path $origExe -NewName "KalayDesk.exe"
           }
 
           $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
@@ -229,10 +229,10 @@ jobs:
           }
           & $iscc "installer\mrcremote.iss"
 
-      - name: Upload MrcRemote Windows Artifacts
+      - name: Upload KalayDesk Windows Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: MrcRemote-Windows
+          name: KalayDesk-Windows
           path: |
-            dist\MrcRemote-Setup.exe
+            dist\KalayDesk-Setup.exe
             dist\portable\
