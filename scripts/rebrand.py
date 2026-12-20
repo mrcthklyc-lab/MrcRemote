@@ -385,8 +385,8 @@ def apply_kalaydesk_ui_theme(rustdesk_dir: Path, assets_dir: Path, app_name: str
                 const SizedBox(height: 4),
                 Text(
                   mrcText(
-                    'Yukarıdan bir cihaz ID\'si girerek bağlanın veya sık kullandığınız bilgisayarları kaydedin.',
-                    'Enter a remote device ID above to connect, or save your frequent computers.',
+                    "Yukarıdan bir cihaz ID'si girerek bağlanın veya sık kullandığınız bilgisayarları kaydedin.",
+                    "Enter a remote device ID above to connect, or save your frequent computers.",
                   ),
                   textAlign: TextAlign.center,
                   style: TextStyle(
