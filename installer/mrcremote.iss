@@ -1,8 +1,8 @@
-; MrcRemote Windows Installer Script (Inno Setup)
-#define MyAppName "MrcRemote"
+; KalayDesk Windows Installer Script (Inno Setup)
+#define MyAppName "KalayDesk"
 #define MyAppVersion "1.0.0"
-#define MyAppPublisher "MRC Software"
-#define MyAppExeName "MrcRemote.exe"
+#define MyAppPublisher "Kalaytech"
+#define MyAppExeName "KalayDesk.exe"
 
 [Setup]
 AppId={{7E8B4A1D-9C2F-4E6B-8D1A-5F3C2E9A4B70}
@@ -13,7 +13,7 @@ DefaultDirName={autopf}\{#MyAppName}
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 OutputDir=..\dist
-OutputBaseFilename=MrcRemote-Setup
+OutputBaseFilename=KalayDesk-Setup
 SetupIconFile=..\assets\icon.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 Compression=lzma2/ultra64
